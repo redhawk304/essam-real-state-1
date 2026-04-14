@@ -1,22 +1,19 @@
 'use client';
 
 import { useAppStore } from '@/store/app-store';
-import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
 import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
 import { useIsMobile } from '@/hooks/use-mobile';
-
-// Dynamic imports to avoid loading all pages at once
-const DashboardPage = dynamic(() => import('@/components/dashboard/dashboard-page'), { ssr: false });
-const PropertiesPage = dynamic(() => import('@/components/properties/properties-page'), { ssr: false });
-const CarsPage = dynamic(() => import('@/components/cars/cars-page'), { ssr: false });
-const OwnersPage = dynamic(() => import('@/components/owners/owners-page'), { ssr: false });
-const CustomersPage = dynamic(() => import('@/components/customers/customers-page'), { ssr: false });
-const ContractsPage = dynamic(() => import('@/components/contracts/contracts-page'), { ssr: false });
-const PaymentsPage = dynamic(() => import('@/components/payments/payments-page'), { ssr: false });
-const AccountingPage = dynamic(() => import('@/components/accounting/accounting-page'), { ssr: false });
-const BackupPage = dynamic(() => import('@/components/backup/backup-page'), { ssr: false });
+import DashboardPage from '@/components/dashboard/dashboard-page';
+import PropertiesPage from '@/components/properties/properties-page';
+import CarsPage from '@/components/cars/cars-page';
+import OwnersPage from '@/components/owners/owners-page';
+import CustomersPage from '@/components/customers/customers-page';
+import ContractsPage from '@/components/contracts/contracts-page';
+import PaymentsPage from '@/components/payments/payments-page';
+import AccountingPage from '@/components/accounting/accounting-page';
+import BackupPage from '@/components/backup/backup-page';
 
 const pageComponents: Record<string, React.ComponentType> = {
   dashboard: DashboardPage,
@@ -37,10 +34,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Sidebar */}
       <Sidebar />
-
-      {/* Main Content — sync margin-right with sidebar width on desktop */}
       <motion.div
         initial={false}
         animate={{ marginRight: isMobile ? 0 : sidebarOpen ? 256 : 72 }}
