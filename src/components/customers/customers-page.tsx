@@ -13,21 +13,14 @@ import {
   Mail,
   MapPin,
   FileText,
+  ArrowRight,
 } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { CONTRACT_STATUS_LABELS, CONTRACT_STATUS_COLORS } from '@/lib/constants';
 import type { Customer } from '@/lib/types';
@@ -35,14 +28,15 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
+type ViewMode = 'list' | 'form' | 'detail';
+
 export default function CustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [view, setView] = useState<ViewMode>('list');
 
-  // Dialog states
-  const [showFormDialog, setShowFormDialog] = useState(false);
-  const [showDetailDialog, setShowDetailDialog] = useState(false);
+  // Form & detail states
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [saving, setSaving] = useState(false);
@@ -101,12 +95,12 @@ export default function CustomersPage() {
     setEditingCustomer(null);
   };
 
-  const openAddDialog = () => {
+  const openAddForm = () => {
     resetForm();
-    setShowFormDialog(true);
+    setView('form');
   };
 
-  const openEditDialog = (customer: Customer) => {
+  const openEditForm = (customer: Customer) => {
     setEditingCustomer(customer);
     setFormData({
       name: customer.name,
@@ -117,10 +111,10 @@ export default function CustomersPage() {
       idNumber: customer.idNumber || '',
       notes: customer.notes || '',
     });
-    setShowFormDialog(true);
+    setView('form');
   };
 
-  const openDetailDialog = async (customer: Customer) => {
+  const openDetailView = async (customer: Customer) => {
     setSelectedCustomer(customer);
     try {
       const res = await fetch(`/api/customers/${customer.id}`);
@@ -131,7 +125,7 @@ export default function CustomersPage() {
     } catch {
       // Use local data
     }
-    setShowDetailDialog(true);
+    setView('detail');
   };
 
   const handleSubmit = async () => {
@@ -160,7 +154,8 @@ export default function CustomersPage() {
 
       if (res.ok) {
         toast.success(editingCustomer ? 'تم تحديث بيانات العميل بنجاح' : 'تم إضافة العميل بنجاح');
-        setShowFormDialog(false);
+        setView('list');
+        resetForm();
         fetchData();
       } else {
         const err = await res.json();
@@ -208,282 +203,348 @@ export default function CustomersPage() {
     </Card>
   );
 
-  return (
-    <div className="space-y-6 p-4 md:p-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold">العملاء</h1>
-          <p className="text-muted-foreground mt-1">إدارة بيانات العملاء والمستأجرين</p>
+  // ===================== LIST VIEW =====================
+  if (view === 'list') {
+    return (
+      <div className="space-y-6 p-4 md:p-6">
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold">العملاء</h1>
+            <p className="text-muted-foreground mt-1">إدارة بيانات العملاء والمستأجرين</p>
+          </div>
+          <Button onClick={openAddForm} className="gap-2 self-start">
+            <Plus className="size-4" />
+            إضافة عميل
+          </Button>
         </div>
-        <Button onClick={openAddDialog} className="gap-2 self-start">
-          <Plus className="size-4" />
-          إضافة عميل
-        </Button>
-      </div>
 
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-        <Input
-          placeholder="بحث بالاسم، الهاتف، البريد..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="pr-10"
-        />
-      </div>
-
-      {/* Results Count */}
-      <div className="text-sm text-muted-foreground">
-        عرض {filteredCustomers.length} من {customers.length} عميل
-      </div>
-
-      {/* Customers Grid */}
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <CustomerCardSkeleton key={i} />
-          ))}
+        {/* Search */}
+        <div className="relative">
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <Input
+            placeholder="بحث بالاسم، الهاتف، البريد..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pr-10"
+          />
         </div>
-      ) : filteredCustomers.length === 0 ? (
-        <div className="text-center py-16">
-          <Users className="size-16 text-muted-foreground/50 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-muted-foreground">لا يوجد عملاء</h3>
-          <p className="text-sm text-muted-foreground mt-1">
-            {searchQuery ? 'جرّب تعديل البحث' : 'ابدأ بإضافة أول عميل'}
-          </p>
-          {!searchQuery && (
-            <Button onClick={openAddDialog} className="mt-4 gap-2">
-              <Plus className="size-4" />
-              إضافة عميل
-            </Button>
-          )}
+
+        {/* Results Count */}
+        <div className="text-sm text-muted-foreground">
+          عرض {filteredCustomers.length} من {customers.length} عميل
         </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredCustomers.map((customer, i) => (
-            <motion.div
-              key={customer.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.03 }}
-            >
-              <Card className="hover:shadow-md transition-shadow">
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-sky-100 flex items-center justify-center text-sky-700 font-bold text-lg shrink-0">
-                      {customer.name.charAt(0)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-semibold text-sm truncate">{customer.name}</h3>
-                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <Phone className="size-3 shrink-0" />
-                        <span className="truncate">{customer.phone}</span>
+
+        {/* Customers Grid */}
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <CustomerCardSkeleton key={i} />
+            ))}
+          </div>
+        ) : filteredCustomers.length === 0 ? (
+          <div className="text-center py-16">
+            <Users className="size-16 text-muted-foreground/50 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-muted-foreground">لا يوجد عملاء</h3>
+            <p className="text-sm text-muted-foreground mt-1">
+              {searchQuery ? 'جرّب تعديل البحث' : 'ابدأ بإضافة أول عميل'}
+            </p>
+            {!searchQuery && (
+              <Button onClick={openAddForm} className="mt-4 gap-2">
+                <Plus className="size-4" />
+                إضافة عميل
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredCustomers.map((customer, i) => (
+              <motion.div
+                key={customer.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.03 }}
+              >
+                <Card className="hover:shadow-md transition-shadow">
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-full bg-sky-100 flex items-center justify-center text-sky-700 font-bold text-lg shrink-0">
+                        {customer.name.charAt(0)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-semibold text-sm truncate">{customer.name}</h3>
+                        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <Phone className="size-3 shrink-0" />
+                          <span className="truncate">{customer.phone}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {customer.email && (
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Mail className="size-3 shrink-0" />
-                      <span className="truncate">{customer.email}</span>
+                    {customer.email && (
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Mail className="size-3 shrink-0" />
+                        <span className="truncate">{customer.email}</span>
+                      </div>
+                    )}
+
+                    {customer.address && (
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <MapPin className="size-3 shrink-0" />
+                        <span className="truncate">{customer.address}</span>
+                      </div>
+                    )}
+
+                    {/* Contracts count */}
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground pt-2 border-t">
+                      <FileText className="size-3" />
+                      <span>{customer.contracts?.length || 0} عقد</span>
                     </div>
-                  )}
 
-                  {customer.address && (
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <MapPin className="size-3 shrink-0" />
-                      <span className="truncate">{customer.address}</span>
+                    {/* Actions */}
+                    <div className="flex items-center gap-1 pt-2 border-t">
+                      <Button variant="ghost" size="sm" className="gap-1 text-xs flex-1" onClick={() => openDetailView(customer)}>
+                        <Eye className="size-3" />
+                        عرض
+                      </Button>
+                      <Button variant="ghost" size="sm" className="gap-1 text-xs flex-1" onClick={() => openEditForm(customer)}>
+                        <Edit2 className="size-3" />
+                        تعديل
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="gap-1 text-xs text-destructive hover:text-destructive"
+                        onClick={() => handleDelete(customer.id)}
+                      >
+                        <Trash2 className="size-3" />
+                      </Button>
                     </div>
-                  )}
-
-                  {/* Contracts count */}
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground pt-2 border-t">
-                    <FileText className="size-3" />
-                    <span>{customer.contracts?.length || 0} عقد</span>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex items-center gap-1 pt-2 border-t">
-                    <Button variant="ghost" size="sm" className="gap-1 text-xs flex-1" onClick={() => openDetailDialog(customer)}>
-                      <Eye className="size-3" />
-                      عرض
-                    </Button>
-                    <Button variant="ghost" size="sm" className="gap-1 text-xs flex-1" onClick={() => openEditDialog(customer)}>
-                      <Edit2 className="size-3" />
-                      تعديل
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="gap-1 text-xs text-destructive hover:text-destructive"
-                      onClick={() => handleDelete(customer.id)}
-                    >
-                      <Trash2 className="size-3" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          ))}
-        </div>
-      )}
-
-      {/* Add/Edit Dialog */}
-      <Dialog open={showFormDialog} onOpenChange={(open) => { setShowFormDialog(open); if (!open) resetForm(); }}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editingCustomer ? 'تعديل بيانات العميل' : 'إضافة عميل جديد'}</DialogTitle>
-            <DialogDescription>
-              {editingCustomer ? 'قم بتعديل بيانات العميل' : 'أدخل بيانات العميل الجديد'}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="grid gap-4 py-4">
-            <div className="space-y-2">
-              <Label>الاسم *</Label>
-              <Input
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="اسم العميل"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>رقم الهاتف *</Label>
-                <Input
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  placeholder="09xxxxxxxx"
-                  dir="ltr"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>رقم هاتف ثانوي</Label>
-                <Input
-                  value={formData.phone2}
-                  onChange={(e) => setFormData({ ...formData, phone2: e.target.value })}
-                  placeholder="09xxxxxxxx"
-                  dir="ltr"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>البريد الإلكتروني</Label>
-              <Input
-                type="email"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="email@example.com"
-                dir="ltr"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>العنوان</Label>
-                <Input
-                  value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  placeholder="العنوان"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>رقم الهوية</Label>
-                <Input
-                  value={formData.idNumber}
-                  onChange={(e) => setFormData({ ...formData, idNumber: e.target.value })}
-                  placeholder="رقم الهوية"
-                  dir="ltr"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>ملاحظات</Label>
-              <Textarea
-                value={formData.notes}
-                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                placeholder="ملاحظات إضافية..."
-                rows={3}
-              />
-            </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
           </div>
+        )}
+      </div>
+    );
+  }
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowFormDialog(false)}>إلغاء</Button>
-            <Button onClick={handleSubmit} disabled={saving}>
-              {saving ? 'جاري الحفظ...' : editingCustomer ? 'تحديث' : 'إضافة'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+  // ===================== FORM VIEW =====================
+  if (view === 'form') {
+    return (
+      <div className="space-y-6 p-4 md:p-6">
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              setView('list');
+              resetForm();
+            }}
+          >
+            <ArrowRight className="size-5" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold">
+              {editingCustomer ? 'تعديل العميل' : 'إضافة عميل جديد'}
+            </h1>
+            <p className="text-muted-foreground text-sm mt-1">
+              {editingCustomer ? 'قم بتعديل بيانات العميل' : 'أدخل بيانات العميل الجديد'}
+            </p>
+          </div>
+        </div>
 
-      {/* Detail Dialog */}
-      <Dialog open={showDetailDialog} onOpenChange={setShowDetailDialog}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-          {selectedCustomer && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-sky-100 flex items-center justify-center text-sky-700 font-bold text-lg">
-                    {selectedCustomer.name.charAt(0)}
-                  </div>
-                  {selectedCustomer.name}
-                </DialogTitle>
-                <DialogDescription>بيانات العميل التفصيلية</DialogDescription>
-              </DialogHeader>
-
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <Phone className="size-4 text-muted-foreground" />
-                  <span className="text-sm">{selectedCustomer.phone}</span>
-                </div>
-                {selectedCustomer.phone2 && (
-                  <div className="flex items-center gap-2">
-                    <Phone className="size-4 text-muted-foreground" />
-                    <span className="text-sm">{selectedCustomer.phone2}</span>
-                  </div>
-                )}
-                {selectedCustomer.email && (
-                  <div className="flex items-center gap-2">
-                    <Mail className="size-4 text-muted-foreground" />
-                    <span className="text-sm" dir="ltr">{selectedCustomer.email}</span>
-                  </div>
-                )}
-                {selectedCustomer.address && (
-                  <div className="flex items-center gap-2">
-                    <MapPin className="size-4 text-muted-foreground" />
-                    <span className="text-sm">{selectedCustomer.address}</span>
-                  </div>
-                )}
-                {selectedCustomer.idNumber && (
-                  <div className="flex items-center gap-2">
-                    <FileText className="size-4 text-muted-foreground" />
-                    <span className="text-sm">رقم الهوية: {selectedCustomer.idNumber}</span>
-                  </div>
-                )}
+        <Card>
+          <CardHeader>
+            <CardTitle>بيانات العميل</CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <div className="grid gap-4">
+              <div className="space-y-2">
+                <Label>الاسم *</Label>
+                <Input
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="اسم العميل"
+                />
               </div>
 
-              {selectedCustomer.notes && (
-                <div className="pt-2 border-t">
-                  <Label className="text-muted-foreground">ملاحظات</Label>
-                  <p className="text-sm mt-1 whitespace-pre-wrap">{selectedCustomer.notes}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>رقم الهاتف *</Label>
+                  <Input
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    placeholder="09xxxxxxxx"
+                    dir="ltr"
+                  />
                 </div>
-              )}
+                <div className="space-y-2">
+                  <Label>رقم هاتف ثانوي</Label>
+                  <Input
+                    value={formData.phone2}
+                    onChange={(e) => setFormData({ ...formData, phone2: e.target.value })}
+                    placeholder="09xxxxxxxx"
+                    dir="ltr"
+                  />
+                </div>
+              </div>
 
-              {/* Customer's Contracts */}
-              <div className="pt-4 border-t">
-                <h4 className="font-medium flex items-center gap-2 mb-3">
+              <div className="space-y-2">
+                <Label>البريد الإلكتروني</Label>
+                <Input
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  placeholder="email@example.com"
+                  dir="ltr"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>العنوان</Label>
+                  <Input
+                    value={formData.address}
+                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                    placeholder="العنوان"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>رقم الهوية</Label>
+                  <Input
+                    value={formData.idNumber}
+                    onChange={(e) => setFormData({ ...formData, idNumber: e.target.value })}
+                    placeholder="رقم الهوية"
+                    dir="ltr"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>ملاحظات</Label>
+                <Textarea
+                  value={formData.notes}
+                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                  placeholder="ملاحظات إضافية..."
+                  rows={3}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="flex gap-3">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setView('list');
+              resetForm();
+            }}
+          >
+            إلغاء
+          </Button>
+          <Button onClick={handleSubmit} disabled={saving}>
+            {saving ? 'جاري الحفظ...' : editingCustomer ? 'تحديث' : 'إضافة'}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // ===================== DETAIL VIEW =====================
+  if (view === 'detail') {
+    return (
+      <div className="space-y-6 p-4 md:p-6">
+        {/* Back button & header */}
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              setView('list');
+              setSelectedCustomer(null);
+            }}
+          >
+            <ArrowRight className="size-5" />
+          </Button>
+          {selectedCustomer && (
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-sky-100 flex items-center justify-center text-sky-700 font-bold text-lg">
+                {selectedCustomer.name.charAt(0)}
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold">{selectedCustomer.name}</h1>
+                <p className="text-muted-foreground text-sm mt-0.5">بيانات العميل التفصيلية</p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {selectedCustomer && (
+          <>
+            {/* Customer Info Card */}
+            <Card>
+              <CardHeader>
+                <CardTitle>المعلومات الأساسية</CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="flex items-center gap-2">
+                    <Phone className="size-4 text-muted-foreground shrink-0" />
+                    <span className="text-sm">{selectedCustomer.phone}</span>
+                  </div>
+                  {selectedCustomer.phone2 && (
+                    <div className="flex items-center gap-2">
+                      <Phone className="size-4 text-muted-foreground shrink-0" />
+                      <span className="text-sm">{selectedCustomer.phone2}</span>
+                    </div>
+                  )}
+                  {selectedCustomer.email && (
+                    <div className="flex items-center gap-2">
+                      <Mail className="size-4 text-muted-foreground shrink-0" />
+                      <span className="text-sm" dir="ltr">{selectedCustomer.email}</span>
+                    </div>
+                  )}
+                  {selectedCustomer.address && (
+                    <div className="flex items-center gap-2">
+                      <MapPin className="size-4 text-muted-foreground shrink-0" />
+                      <span className="text-sm">{selectedCustomer.address}</span>
+                    </div>
+                  )}
+                  {selectedCustomer.idNumber && (
+                    <div className="flex items-center gap-2">
+                      <FileText className="size-4 text-muted-foreground shrink-0" />
+                      <span className="text-sm">رقم الهوية: {selectedCustomer.idNumber}</span>
+                    </div>
+                  )}
+                </div>
+
+                {selectedCustomer.notes && (
+                  <div className="mt-4 pt-4 border-t">
+                    <Label className="text-muted-foreground">ملاحظات</Label>
+                    <p className="text-sm mt-1 whitespace-pre-wrap">{selectedCustomer.notes}</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Contracts History Card */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
                   <FileText className="size-4" />
-                  العقود ({selectedCustomer.contracts?.length || 0})
-                </h4>
+                  سجل العقود ({selectedCustomer.contracts?.length || 0})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
                 {selectedCustomer.contracts && selectedCustomer.contracts.length > 0 ? (
-                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                  <div className="space-y-2 max-h-96 overflow-y-auto">
                     {selectedCustomer.contracts.map((contract) => (
-                      <div key={contract.id} className="flex items-center justify-between p-3 rounded-lg border text-sm">
+                      <div
+                        key={contract.id}
+                        className="flex items-center justify-between p-3 rounded-lg border text-sm"
+                      >
                         <div>
                           <div className="font-medium">عقد #{contract.contractNumber}</div>
                           <div className="text-xs text-muted-foreground">
@@ -506,11 +567,38 @@ export default function CustomersPage() {
                     لا توجد عقود لهذا العميل
                   </p>
                 )}
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
+              </CardContent>
+            </Card>
+
+            {/* Action Buttons */}
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
+                onClick={() => openEditForm(selectedCustomer)}
+                className="gap-2"
+              >
+                <Edit2 className="size-4" />
+                تعديل بيانات العميل
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  handleDelete(selectedCustomer.id).then(() => {
+                    setView('list');
+                    setSelectedCustomer(null);
+                  });
+                }}
+                className="gap-2"
+              >
+                <Trash2 className="size-4" />
+                حذف العميل
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  return null;
 }

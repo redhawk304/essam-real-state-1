@@ -16,22 +16,15 @@ import {
   Gauge,
   Fuel,
   Settings2,
+  ArrowRight,
 } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -48,6 +41,8 @@ import {
   TRANSMISSION_LABELS,
 } from '@/lib/constants';
 import type { Car as CarType, Owner, ItemStatus, FuelType, TransmissionType, Currency } from '@/lib/types';
+import { MediaUploader } from '@/components/shared/media-uploader';
+import { DocumentUploader } from '@/components/shared/document-uploader';
 import { toast } from 'sonner';
 
 const PLACEHOLDER_IMG = '/placeholder-car.svg';
@@ -60,9 +55,8 @@ export default function CarsPage() {
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [showFilters, setShowFilters] = useState(false);
 
-  // Dialog states
-  const [showFormDialog, setShowFormDialog] = useState(false);
-  const [showDetailDialog, setShowDetailDialog] = useState(false);
+  // View state
+  const [view, setView] = useState<'list' | 'form' | 'detail'>('list');
   const [editingCar, setEditingCar] = useState<CarType | null>(null);
   const [selectedCar, setSelectedCar] = useState<CarType | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -146,12 +140,12 @@ export default function CarsPage() {
     setEditingCar(null);
   };
 
-  const openAddDialog = () => {
+  const openAddForm = () => {
     resetForm();
-    setShowFormDialog(true);
+    setView('form');
   };
 
-  const openEditDialog = (car: CarType) => {
+  const openEditForm = (car: CarType) => {
     setEditingCar(car);
     setFormData({
       title: car.title,
@@ -168,13 +162,13 @@ export default function CarsPage() {
       status: car.status,
       ownerId: car.ownerId,
     });
-    setShowFormDialog(true);
+    setView('form');
   };
 
-  const openDetailDialog = (car: CarType) => {
+  const openDetailView = (car: CarType) => {
     setSelectedCar(car);
     setCurrentImageIndex(0);
-    setShowDetailDialog(true);
+    setView('detail');
   };
 
   const handleSubmit = async () => {
@@ -203,7 +197,8 @@ export default function CarsPage() {
 
       if (res.ok) {
         toast.success(editingCar ? 'تم تحديث السيارة بنجاح' : 'تم إضافة السيارة بنجاح');
-        setShowFormDialog(false);
+        setView('list');
+        resetForm();
         fetchData();
       } else {
         const err = await res.json();
@@ -241,6 +236,10 @@ export default function CarsPage() {
       if (res.ok) {
         toast.success(`تم تغيير حالة السيارة إلى: ${STATUS_LABELS[newStatus]}`);
         fetchData();
+        // Update the selectedCar in detail view if it's the same car
+        if (selectedCar?.id === car.id) {
+          setSelectedCar({ ...car, status: newStatus });
+        }
       } else {
         toast.error('فشل في تغيير الحالة');
       }
@@ -271,513 +270,607 @@ export default function CarsPage() {
     return PLACEHOLDER_IMG;
   };
 
-  return (
-    <div className="space-y-6 p-4 md:p-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold">السيارات</h1>
-          <p className="text-muted-foreground mt-1">إدارة السيارات المتاحة</p>
-        </div>
-        <Button onClick={openAddDialog} className="gap-2 self-start">
-          <Plus className="size-4" />
-          إضافة سيارة
-        </Button>
-      </div>
-
-      {/* Search and Filters */}
-      <div className="space-y-3">
-        <div className="flex gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-            <Input
-              placeholder="بحث بالعنوان، الماركة، الموديل، السنة، المالك..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pr-10"
-            />
+  // ==================== LIST VIEW ====================
+  if (view === 'list') {
+    return (
+      <div className="space-y-6 p-4 md:p-6">
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold">السيارات</h1>
+            <p className="text-muted-foreground mt-1">إدارة السيارات المتاحة</p>
           </div>
-          <Button variant="outline" size="icon" onClick={() => setShowFilters(!showFilters)}>
-            <Filter className="size-4" />
+          <Button onClick={openAddForm} className="gap-2 self-start">
+            <Plus className="size-4" />
+            إضافة سيارة
           </Button>
         </div>
 
-        <AnimatePresence>
-          {showFilters && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="overflow-hidden"
-            >
-              <div className="flex flex-wrap gap-3 p-4 rounded-lg border bg-accent/30">
-                <Select value={filterStatus} onValueChange={setFilterStatus}>
-                  <SelectTrigger className="w-[160px]">
-                    <SelectValue placeholder="الحالة" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">كل الحالات</SelectItem>
-                    {(Object.entries(STATUS_LABELS) as [ItemStatus, string][]).map(([key, label]) => (
-                      <SelectItem key={key} value={key}>{label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Results Count */}
-      <div className="text-sm text-muted-foreground">
-        عرض {filteredCars.length} من {cars.length} سيارة
-      </div>
-
-      {/* Car Grid */}
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <CarCardSkeleton key={i} />
-          ))}
-        </div>
-      ) : filteredCars.length === 0 ? (
-        <div className="text-center py-16">
-          <Car className="size-16 text-muted-foreground/50 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-muted-foreground">لا توجد سيارات</h3>
-          <p className="text-sm text-muted-foreground mt-1">
-            {searchQuery || filterStatus !== 'all'
-              ? 'جرّب تعديل عوامل التصفية'
-              : 'ابدأ بإضافة أول سيارة'}
-          </p>
-          {!searchQuery && filterStatus === 'all' && (
-            <Button onClick={openAddDialog} className="mt-4 gap-2">
-              <Plus className="size-4" />
-              إضافة سيارة
-            </Button>
-          )}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredCars.map((car, i) => (
-            <motion.div
-              key={car.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.03 }}
-            >
-              <Card className="overflow-hidden hover:shadow-lg transition-all duration-200 group">
-                {/* Image */}
-                <div className="relative h-48 bg-muted overflow-hidden">
-                  <img
-                    src={getFirstImage(car)}
-                    alt={car.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
-                    }}
-                  />
-                  {car.media && car.media.length > 1 && (
-                    <div className="absolute top-2 left-2 bg-black/60 text-white rounded-full px-2 py-0.5 text-xs flex items-center gap-1">
-                      <ImageIcon className="size-3" />
-                      {car.media.length}
-                    </div>
-                  )}
-                  <Badge className={`absolute top-2 right-2 ${STATUS_COLORS[car.status]}`}>
-                    {STATUS_LABELS[car.status]}
-                  </Badge>
-                </div>
-
-                {/* Content */}
-                <CardContent className="p-4 space-y-3">
-                  <div>
-                    <h3 className="font-semibold text-sm line-clamp-1">{car.title}</h3>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      {car.make} {car.model} {car.year && `(${car.year})`}
-                    </div>
-                  </div>
-
-                  {/* Price */}
-                  <div className="text-lg font-bold text-primary">
-                    {formatPrice(car.price, car.currency)}
-                  </div>
-
-                  {/* Car Info */}
-                  <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                    {car.mileage && (
-                      <span className="flex items-center gap-1">
-                        <Gauge className="size-3" /> {car.mileage.toLocaleString('ar-SY')} كم
-                      </span>
-                    )}
-                    {car.fuelType && (
-                      <span className="flex items-center gap-1">
-                        <Fuel className="size-3" /> {FUEL_TYPE_LABELS[car.fuelType]}
-                      </span>
-                    )}
-                    {car.transmission && (
-                      <span className="flex items-center gap-1">
-                        <Settings2 className="size-3" /> {TRANSMISSION_LABELS[car.transmission]}
-                      </span>
-                    )}
-                    {car.color && (
-                      <span className="flex items-center gap-1">
-                        <span className="size-3 rounded-full border" style={{ backgroundColor: car.color }} />
-                        {car.color}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Owner */}
-                  {car.owner && (
-                    <div className="text-xs text-muted-foreground">
-                      المالك: {car.owner.name}
-                    </div>
-                  )}
-
-                  {/* Actions */}
-                  <div className="flex items-center gap-1 pt-2 border-t">
-                    <Button variant="ghost" size="sm" className="gap-1 text-xs flex-1" onClick={() => openDetailDialog(car)}>
-                      <Eye className="size-3" />
-                      عرض
-                    </Button>
-                    <Button variant="ghost" size="sm" className="gap-1 text-xs flex-1" onClick={() => openEditDialog(car)}>
-                      <Edit2 className="size-3" />
-                      تعديل
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="gap-1 text-xs text-destructive hover:text-destructive"
-                      onClick={() => handleDelete(car.id)}
-                    >
-                      <Trash2 className="size-3" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          ))}
-        </div>
-      )}
-
-      {/* Add/Edit Dialog */}
-      <Dialog open={showFormDialog} onOpenChange={(open) => { setShowFormDialog(open); if (!open) resetForm(); }}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editingCar ? 'تعديل السيارة' : 'إضافة سيارة جديدة'}</DialogTitle>
-            <DialogDescription>
-              {editingCar ? 'قم بتعديل بيانات السيارة' : 'أدخل بيانات السيارة الجديدة'}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>عنوان الإعلان *</Label>
-                <Input
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  placeholder="مثال: تويوتا كامري 2023"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>الحالة</Label>
-                <Select value={formData.status} onValueChange={(v: ItemStatus) => setFormData({ ...formData, status: v })}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(Object.entries(STATUS_LABELS) as [ItemStatus, string][]).map(([key, label]) => (
-                      <SelectItem key={key} value={key}>{label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label>الماركة *</Label>
-                <Input
-                  value={formData.make}
-                  onChange={(e) => setFormData({ ...formData, make: e.target.value })}
-                  placeholder="مثال: تويوتا"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>الموديل *</Label>
-                <Input
-                  value={formData.model}
-                  onChange={(e) => setFormData({ ...formData, model: e.target.value })}
-                  placeholder="مثال: كامري"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>سنة الصنع</Label>
-                <Input
-                  type="number"
-                  value={formData.year}
-                  onChange={(e) => setFormData({ ...formData, year: e.target.value })}
-                  placeholder="2024"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="space-y-2">
-                <Label>اللون</Label>
-                <Input
-                  value={formData.color}
-                  onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                  placeholder="أبيض"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>المسافة (كم)</Label>
-                <Input
-                  type="number"
-                  value={formData.mileage}
-                  onChange={(e) => setFormData({ ...formData, mileage: e.target.value })}
-                  placeholder="0"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>نوع الوقود</Label>
-                <Select value={formData.fuelType} onValueChange={(v: FuelType) => setFormData({ ...formData, fuelType: v })}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(Object.entries(FUEL_TYPE_LABELS) as [FuelType, string][]).map(([key, label]) => (
-                      <SelectItem key={key} value={key}>{label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>ناقل الحركة</Label>
-                <Select value={formData.transmission} onValueChange={(v: TransmissionType) => setFormData({ ...formData, transmission: v })}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(Object.entries(TRANSMISSION_LABELS) as [TransmissionType, string][]).map(([key, label]) => (
-                      <SelectItem key={key} value={key}>{label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label>السعر *</Label>
-                <Input
-                  type="number"
-                  value={formData.price}
-                  onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                  placeholder="0"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>العملة</Label>
-                <Select value={formData.currency} onValueChange={(v: Currency) => setFormData({ ...formData, currency: v })}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(Object.entries(CURRENCY_LABELS) as [Currency, string][]).map(([key, label]) => (
-                      <SelectItem key={key} value={key}>{label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>المالك *</Label>
-                <Select value={formData.ownerId} onValueChange={(v) => setFormData({ ...formData, ownerId: v })}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="اختر المالك" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {owners.map((owner) => (
-                      <SelectItem key={owner.id} value={owner.id}>{owner.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>الوصف</Label>
-              <Textarea
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="وصف تفصيلي للسيارة..."
-                rows={3}
+        {/* Search and Filters */}
+        <div className="space-y-3">
+          <div className="flex gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+              <Input
+                placeholder="بحث بالعنوان، الماركة، الموديل، السنة، المالك..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pr-10"
               />
             </div>
+            <Button variant="outline" size="icon" onClick={() => setShowFilters(!showFilters)}>
+              <Filter className="size-4" />
+            </Button>
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowFormDialog(false)}>إلغاء</Button>
-            <Button onClick={handleSubmit} disabled={saving}>
-              {saving ? 'جاري الحفظ...' : editingCar ? 'تحديث' : 'إضافة'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          <AnimatePresence>
+            {showFilters && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
+              >
+                <div className="flex flex-wrap gap-3 p-4 rounded-lg border bg-accent/30">
+                  <Select value={filterStatus} onValueChange={setFilterStatus}>
+                    <SelectTrigger className="w-[160px]">
+                      <SelectValue placeholder="الحالة" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">كل الحالات</SelectItem>
+                      {(Object.entries(STATUS_LABELS) as [ItemStatus, string][]).map(([key, label]) => (
+                        <SelectItem key={key} value={key}>{label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
-      {/* Detail Dialog */}
-      <Dialog open={showDetailDialog} onOpenChange={setShowDetailDialog}>
-        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
-          {selectedCar && (
-            <>
-              <DialogHeader>
-                <DialogTitle>{selectedCar.title}</DialogTitle>
-                <DialogDescription>
-                  {selectedCar.make} {selectedCar.model} {selectedCar.year && `(${selectedCar.year})`}
-                </DialogDescription>
-              </DialogHeader>
+        {/* Results Count */}
+        <div className="text-sm text-muted-foreground">
+          عرض {filteredCars.length} من {cars.length} سيارة
+        </div>
 
-              {/* Image Gallery */}
-              {selectedCar.media && selectedCar.media.length > 0 && (
-                <div className="space-y-2">
-                  <div className="relative h-64 rounded-lg overflow-hidden bg-muted">
+        {/* Car Grid */}
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <CarCardSkeleton key={i} />
+            ))}
+          </div>
+        ) : filteredCars.length === 0 ? (
+          <div className="text-center py-16">
+            <Car className="size-16 text-muted-foreground/50 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-muted-foreground">لا توجد سيارات</h3>
+            <p className="text-sm text-muted-foreground mt-1">
+              {searchQuery || filterStatus !== 'all'
+                ? 'جرّب تعديل عوامل التصفية'
+                : 'ابدأ بإضافة أول سيارة'}
+            </p>
+            {!searchQuery && filterStatus === 'all' && (
+              <Button onClick={openAddForm} className="mt-4 gap-2">
+                <Plus className="size-4" />
+                إضافة سيارة
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredCars.map((car, i) => (
+              <motion.div
+                key={car.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.03 }}
+              >
+                <Card className="overflow-hidden hover:shadow-lg transition-all duration-200 group">
+                  {/* Image */}
+                  <div className="relative h-48 bg-muted overflow-hidden">
                     <img
-                      src={selectedCar.media[currentImageIndex].filePath}
-                      alt={selectedCar.title}
-                      className="w-full h-full object-contain"
+                      src={getFirstImage(car)}
+                      alt={car.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       onError={(e) => {
                         (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
                       }}
                     />
-                    {selectedCar.media.length > 1 && (
-                      <>
-                        <Button
-                          variant="secondary"
-                          size="icon"
-                          className="absolute right-2 top-1/2 -translate-y-1/2"
-                          onClick={() => setCurrentImageIndex((i) => i - 1 < 0 ? selectedCar.media!.length - 1 : i - 1)}
-                        >
-                          <ChevronRight className="size-4" />
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="icon"
-                          className="absolute left-2 top-1/2 -translate-y-1/2"
-                          onClick={() => setCurrentImageIndex((i) => i + 1 >= selectedCar.media!.length ? 0 : i + 1)}
-                        >
-                          <ChevronLeft className="size-4" />
-                        </Button>
-                        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/60 text-white rounded-full px-3 py-1 text-xs">
-                          {currentImageIndex + 1} / {selectedCar.media.length}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                  <div className="flex gap-2 overflow-x-auto">
-                    {selectedCar.media.map((m, idx) => (
-                      <div
-                        key={m.id}
-                        className={`w-16 h-16 rounded-md overflow-hidden cursor-pointer border-2 shrink-0 ${
-                          idx === currentImageIndex ? 'border-primary' : 'border-transparent'
-                        }`}
-                        onClick={() => setCurrentImageIndex(idx)}
-                      >
-                        <img src={m.filePath} alt="" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER_IMG; }} />
+                    {car.media && car.media.length > 1 && (
+                      <div className="absolute top-2 left-2 bg-black/60 text-white rounded-full px-2 py-0.5 text-xs flex items-center gap-1">
+                        <ImageIcon className="size-3" />
+                        {car.media.length}
                       </div>
-                    ))}
+                    )}
+                    <Badge className={`absolute top-2 right-2 ${STATUS_COLORS[car.status]}`}>
+                      {STATUS_LABELS[car.status]}
+                    </Badge>
                   </div>
-                </div>
-              )}
 
-              {/* Car Details */}
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">الحالة</span>
-                    <Badge className={STATUS_COLORS[selectedCar.status]}>{STATUS_LABELS[selectedCar.status]}</Badge>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">السعر</span>
-                    <span className="text-sm font-bold">{formatPrice(selectedCar.price, selectedCar.currency)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">الماركة</span>
-                    <span className="text-sm">{selectedCar.make}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">الموديل</span>
-                    <span className="text-sm">{selectedCar.model}</span>
-                  </div>
-                  {selectedCar.year && (
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">سنة الصنع</span>
-                      <span className="text-sm">{selectedCar.year}</span>
+                  {/* Content */}
+                  <CardContent className="p-4 space-y-3">
+                    <div>
+                      <h3 className="font-semibold text-sm line-clamp-1">{car.title}</h3>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        {car.make} {car.model} {car.year && `(${car.year})`}
+                      </div>
                     </div>
-                  )}
-                </div>
-                <div className="space-y-3">
-                  {selectedCar.color && (
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">اللون</span>
-                      <span className="text-sm flex items-center gap-1">
-                        <span className="size-3 rounded-full border" style={{ backgroundColor: selectedCar.color }} />
-                        {selectedCar.color}
-                      </span>
-                    </div>
-                  )}
-                  {selectedCar.mileage && (
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">المسافة</span>
-                      <span className="text-sm">{selectedCar.mileage.toLocaleString('ar-SY')} كم</span>
-                    </div>
-                  )}
-                  {selectedCar.fuelType && (
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">الوقود</span>
-                      <span className="text-sm">{FUEL_TYPE_LABELS[selectedCar.fuelType]}</span>
-                    </div>
-                  )}
-                  {selectedCar.transmission && (
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">ناقل الحركة</span>
-                      <span className="text-sm">{TRANSMISSION_LABELS[selectedCar.transmission]}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">المالك</span>
-                    <span className="text-sm font-medium">{selectedCar.owner?.name || '—'}</span>
-                  </div>
-                </div>
-              </div>
 
-              {selectedCar.description && (
+                    {/* Price */}
+                    <div className="text-lg font-bold text-primary">
+                      {formatPrice(car.price, car.currency)}
+                    </div>
+
+                    {/* Car Info */}
+                    <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                      {car.mileage && (
+                        <span className="flex items-center gap-1">
+                          <Gauge className="size-3" /> {car.mileage.toLocaleString('ar-SY')} كم
+                        </span>
+                      )}
+                      {car.fuelType && (
+                        <span className="flex items-center gap-1">
+                          <Fuel className="size-3" /> {FUEL_TYPE_LABELS[car.fuelType]}
+                        </span>
+                      )}
+                      {car.transmission && (
+                        <span className="flex items-center gap-1">
+                          <Settings2 className="size-3" /> {TRANSMISSION_LABELS[car.transmission]}
+                        </span>
+                      )}
+                      {car.color && (
+                        <span className="flex items-center gap-1">
+                          <span className="size-3 rounded-full border" style={{ backgroundColor: car.color }} />
+                          {car.color}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Owner */}
+                    {car.owner && (
+                      <div className="text-xs text-muted-foreground">
+                        المالك: {car.owner.name}
+                      </div>
+                    )}
+
+                    {/* Actions */}
+                    <div className="flex items-center gap-1 pt-2 border-t">
+                      <Button variant="ghost" size="sm" className="gap-1 text-xs flex-1" onClick={() => openDetailView(car)}>
+                        <Eye className="size-3" />
+                        عرض
+                      </Button>
+                      <Button variant="ghost" size="sm" className="gap-1 text-xs flex-1" onClick={() => openEditForm(car)}>
+                        <Edit2 className="size-3" />
+                        تعديل
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="gap-1 text-xs text-destructive hover:text-destructive"
+                        onClick={() => handleDelete(car.id)}
+                      >
+                        <Trash2 className="size-3" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ==================== FORM VIEW ====================
+  if (view === 'form') {
+    return (
+      <div className="space-y-6 p-4 md:p-6">
+        {/* Form Header */}
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => { setView('list'); resetForm(); }}>
+            <ArrowRight className="size-5" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold">{editingCar ? 'تعديل السيارة' : 'إضافة سيارة جديدة'}</h1>
+            <p className="text-sm text-muted-foreground">
+              {editingCar ? 'قم بتعديل بيانات السيارة' : 'أدخل بيانات السيارة الجديدة'}
+            </p>
+          </div>
+        </div>
+
+        {/* Basic Info Card */}
+        <Card>
+          <CardContent className="p-6">
+            <div className="grid gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>الوصف</Label>
-                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{selectedCar.description}</p>
+                  <Label>عنوان الإعلان *</Label>
+                  <Input
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    placeholder="مثال: تويوتا كامري 2023"
+                  />
                 </div>
-              )}
-
-              {/* Status Change Actions */}
-              <div className="flex flex-wrap gap-2 pt-4 border-t">
-                <span className="text-sm text-muted-foreground self-center ml-2">تغيير الحالة:</span>
-                {(Object.entries(STATUS_LABELS) as [ItemStatus, string][]).map(([key, label]) => (
-                  <Button
-                    key={key}
-                    variant={selectedCar.status === key ? 'default' : 'outline'}
-                    size="sm"
-                    disabled={selectedCar.status === key}
-                    onClick={() => handleStatusChange(selectedCar, key)}
-                  >
-                    {label}
-                  </Button>
-                ))}
+                <div className="space-y-2">
+                  <Label>الحالة</Label>
+                  <Select value={formData.status} onValueChange={(v: ItemStatus) => setFormData({ ...formData, status: v })}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(Object.entries(STATUS_LABELS) as [ItemStatus, string][]).map(([key, label]) => (
+                        <SelectItem key={key} value={key}>{label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label>الماركة *</Label>
+                  <Input
+                    value={formData.make}
+                    onChange={(e) => setFormData({ ...formData, make: e.target.value })}
+                    placeholder="مثال: تويوتا"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>الموديل *</Label>
+                  <Input
+                    value={formData.model}
+                    onChange={(e) => setFormData({ ...formData, model: e.target.value })}
+                    placeholder="مثال: كامري"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>سنة الصنع</Label>
+                  <Input
+                    type="number"
+                    value={formData.year}
+                    onChange={(e) => setFormData({ ...formData, year: e.target.value })}
+                    placeholder="2024"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div className="space-y-2">
+                  <Label>اللون</Label>
+                  <Input
+                    value={formData.color}
+                    onChange={(e) => setFormData({ ...formData, color: e.target.value })}
+                    placeholder="أبيض"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>المسافة (كم)</Label>
+                  <Input
+                    type="number"
+                    value={formData.mileage}
+                    onChange={(e) => setFormData({ ...formData, mileage: e.target.value })}
+                    placeholder="0"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>نوع الوقود</Label>
+                  <Select value={formData.fuelType} onValueChange={(v: FuelType) => setFormData({ ...formData, fuelType: v })}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(Object.entries(FUEL_TYPE_LABELS) as [FuelType, string][]).map(([key, label]) => (
+                        <SelectItem key={key} value={key}>{label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>ناقل الحركة</Label>
+                  <Select value={formData.transmission} onValueChange={(v: TransmissionType) => setFormData({ ...formData, transmission: v })}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(Object.entries(TRANSMISSION_LABELS) as [TransmissionType, string][]).map(([key, label]) => (
+                        <SelectItem key={key} value={key}>{label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label>السعر *</Label>
+                  <Input
+                    type="number"
+                    value={formData.price}
+                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                    placeholder="0"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>العملة</Label>
+                  <Select value={formData.currency} onValueChange={(v: Currency) => setFormData({ ...formData, currency: v })}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(Object.entries(CURRENCY_LABELS) as [Currency, string][]).map(([key, label]) => (
+                        <SelectItem key={key} value={key}>{label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>المالك *</Label>
+                  <Select value={formData.ownerId} onValueChange={(v) => setFormData({ ...formData, ownerId: v })}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="اختر المالك" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {owners.map((owner) => (
+                        <SelectItem key={owner.id} value={owner.id}>{owner.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>الوصف</Label>
+                <Textarea
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  placeholder="وصف تفصيلي للسيارة..."
+                  rows={3}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Media Upload Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">الصور والفيديو</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <MediaUploader entityType="car" entityId={editingCar?.id} />
+          </CardContent>
+        </Card>
+
+        {/* Document Upload Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">الوثائق</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DocumentUploader entityType="car" entityId={editingCar?.id} />
+          </CardContent>
+        </Card>
+
+        {/* Action Buttons */}
+        <div className="flex gap-3">
+          <Button variant="outline" onClick={() => { setView('list'); resetForm(); }}>
+            إلغاء
+          </Button>
+          <Button onClick={handleSubmit} disabled={saving}>
+            {saving ? 'جاري الحفظ...' : editingCar ? 'تحديث' : 'إضافة'}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // ==================== DETAIL VIEW ====================
+  if (view === 'detail' && selectedCar) {
+    return (
+      <div className="space-y-6 p-4 md:p-6">
+        {/* Detail Header */}
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => { setView('list'); setSelectedCar(null); }}>
+            <ArrowRight className="size-5" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold">{selectedCar.title}</h1>
+            <p className="text-sm text-muted-foreground">
+              {selectedCar.make} {selectedCar.model} {selectedCar.year && `(${selectedCar.year})`}
+            </p>
+          </div>
+        </div>
+
+        {/* Image Gallery */}
+        {selectedCar.media && selectedCar.media.length > 0 && (
+          <Card>
+            <CardContent className="p-6">
+              <div className="space-y-3">
+                <div className="relative h-64 sm:h-80 rounded-lg overflow-hidden bg-muted">
+                  <img
+                    src={selectedCar.media[currentImageIndex].filePath}
+                    alt={selectedCar.title}
+                    className="w-full h-full object-contain"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
+                    }}
+                  />
+                  {selectedCar.media.length > 1 && (
+                    <>
+                      <Button
+                        variant="secondary"
+                        size="icon"
+                        className="absolute right-2 top-1/2 -translate-y-1/2"
+                        onClick={() => setCurrentImageIndex((i) => i - 1 < 0 ? selectedCar.media!.length - 1 : i - 1)}
+                      >
+                        <ChevronRight className="size-4" />
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="icon"
+                        className="absolute left-2 top-1/2 -translate-y-1/2"
+                        onClick={() => setCurrentImageIndex((i) => i + 1 >= selectedCar.media!.length ? 0 : i + 1)}
+                      >
+                        <ChevronLeft className="size-4" />
+                      </Button>
+                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/60 text-white rounded-full px-3 py-1 text-xs">
+                        {currentImageIndex + 1} / {selectedCar.media.length}
+                      </div>
+                    </>
+                  )}
+                </div>
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {selectedCar.media.map((m, idx) => (
+                    <div
+                      key={m.id}
+                      className={`w-16 h-16 rounded-md overflow-hidden cursor-pointer border-2 shrink-0 ${
+                        idx === currentImageIndex ? 'border-primary' : 'border-transparent'
+                      }`}
+                      onClick={() => setCurrentImageIndex(idx)}
+                    >
+                      <img src={m.filePath} alt="" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER_IMG; }} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* No media fallback */}
+        {(!selectedCar.media || selectedCar.media.length === 0) && (
+          <Card>
+            <CardContent className="p-6">
+              <div className="h-48 sm:h-64 rounded-lg bg-muted flex items-center justify-center">
+                <Car className="size-16 text-muted-foreground/30" />
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Car Details Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">تفاصيل السيارة</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid sm:grid-cols-2 gap-6">
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-sm text-muted-foreground">الحالة</span>
+                  <Badge className={STATUS_COLORS[selectedCar.status]}>{STATUS_LABELS[selectedCar.status]}</Badge>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-muted-foreground">السعر</span>
+                  <span className="text-sm font-bold">{formatPrice(selectedCar.price, selectedCar.currency)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-muted-foreground">الماركة</span>
+                  <span className="text-sm">{selectedCar.make}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-muted-foreground">الموديل</span>
+                  <span className="text-sm">{selectedCar.model}</span>
+                </div>
+                {selectedCar.year && (
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">سنة الصنع</span>
+                    <span className="text-sm">{selectedCar.year}</span>
+                  </div>
+                )}
+              </div>
+              <div className="space-y-3">
+                {selectedCar.color && (
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">اللون</span>
+                    <span className="text-sm flex items-center gap-1">
+                      <span className="size-3 rounded-full border" style={{ backgroundColor: selectedCar.color }} />
+                      {selectedCar.color}
+                    </span>
+                  </div>
+                )}
+                {selectedCar.mileage && (
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">المسافة</span>
+                    <span className="text-sm">{selectedCar.mileage.toLocaleString('ar-SY')} كم</span>
+                  </div>
+                )}
+                {selectedCar.fuelType && (
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">الوقود</span>
+                    <span className="text-sm">{FUEL_TYPE_LABELS[selectedCar.fuelType]}</span>
+                  </div>
+                )}
+                {selectedCar.transmission && (
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">ناقل الحركة</span>
+                    <span className="text-sm">{TRANSMISSION_LABELS[selectedCar.transmission]}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-sm text-muted-foreground">المالك</span>
+                  <span className="text-sm font-medium">{selectedCar.owner?.name || '—'}</span>
+                </div>
+              </div>
+            </div>
+
+            {selectedCar.description && (
+              <div className="space-y-2 mt-6 pt-6 border-t">
+                <Label>الوصف</Label>
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{selectedCar.description}</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Status Change Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">تغيير الحالة</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-2">
+              {(Object.entries(STATUS_LABELS) as [ItemStatus, string][]).map(([key, label]) => (
+                <Button
+                  key={key}
+                  variant={selectedCar.status === key ? 'default' : 'outline'}
+                  size="sm"
+                  disabled={selectedCar.status === key}
+                  onClick={() => handleStatusChange(selectedCar, key)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Action Buttons */}
+        <div className="flex gap-3">
+          <Button variant="outline" onClick={() => openEditForm(selectedCar)} className="gap-2">
+            <Edit2 className="size-4" />
+            تعديل
+          </Button>
+          <Button
+            variant="outline"
+            className="gap-2 text-destructive hover:text-destructive"
+            onClick={() => {
+              handleDelete(selectedCar.id);
+              setView('list');
+              setSelectedCar(null);
+            }}
+          >
+            <Trash2 className="size-4" />
+            حذف
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Fallback - should not reach here
+  return null;
 }
