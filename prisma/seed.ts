@@ -873,6 +873,19 @@ async function seed() {
       },
     });
     createdCustomers.push(customer);
+
+    // Create ID document for customer
+    await db.document.create({
+      data: {
+        entityType: 'customer',
+        entityId: customer.id,
+        fileName: `cid_${customer.id.slice(0, 8)}.jpg`,
+        filePath: custData.portraitImage,
+        fileType: 'image/jpeg',
+        fileSize: 102400,
+      },
+    });
+
     console.log(`  ✅ Customer: ${customer.name}`);
   }
 

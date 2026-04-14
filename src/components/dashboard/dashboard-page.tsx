@@ -64,7 +64,7 @@ export default function DashboardPage() {
 
       if (statsRes.ok) {
         const data = await statsRes.json();
-        setStats(data);
+        setStats(data.data || data);
       }
       if (contractsRes.ok) {
         const data = await contractsRes.json();
