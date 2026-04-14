@@ -30,8 +30,11 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files
+# .env is included for the project to work out of the box
+!.env
+.env.local
+.env.production
 
 # vercel
 .vercel

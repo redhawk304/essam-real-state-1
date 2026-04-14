@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <linearGradient id="bgGradCar" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0fdf4"/>
+      <stop offset="100%" stop-color="#dcfce7"/>
+    </linearGradient>
+    <linearGradient id="carBody" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#16a34a"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="800" height="600" fill="url(#bgGradCar)" rx="12" ry="12"/>
+
+  <!-- Subtle border -->
+  <rect x="1" y="1" width="798" height="598" fill="none" stroke="#bbf7d0" stroke-width="2" rx="12" ry="12"/>
+
+  <!-- Subtle grid lines -->
+  <g opacity="0.06">
+    <pattern id="grid" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#16a34a" stroke-width="1"/>
+    </pattern>
+    <rect width="800" height="600" fill="url(#grid)"/>
+  </g>
+
+  <!-- Car Icon -->
+  <g transform="translate(400, 270)">
+    <!-- Shadow -->
+    <ellipse cx="0" cy="62" rx="120" ry="10" fill="#16a34a" opacity="0.1"/>
+
+    <!-- Car body lower -->
+    <path d="
+      M -110,10
+      L -110,35
+      Q -110,45 -100,45
+      L 100,45
+      Q 110,45 110,35
+      L 110,10
+      Q 110,0 100,-5
+      L -100,-5
+      Q -110,-2 -110,10
+      Z
+    " fill="url(#carBody)" opacity="0.9"/>
+
+    <!-- Car body upper (cabin) -->
+    <path d="
+      M -65,-5
+      L -45,-45
+      Q -40,-55 -30,-55
+      L 30,-55
+      Q 45,-55 50,-45
+      L 70,-5
+      Z
+    " fill="#16a34a" opacity="0.85"/>
+
+    <!-- Windshield -->
+    <path d="
+      M -55,-8
+      L -40,-42
+      L -12,-42
+      L -12,-8
+      Z
+    " fill="white" opacity="0.75" rx="2"/>
+
+    <!-- Rear window -->
+    <path d="
+      M 55,-8
+      L 42,-42
+      L 14,-42
+      L 14,-8
+      Z
+    " fill="white" opacity="0.6" rx="2"/>
+
+    <!-- Side window -->
+    <rect x="-9" y="-42" width="20" height="34" rx="2" ry="2" fill="white" opacity="0.65"/>
+
+    <!-- Headlight -->
+    <ellipse cx="-95" cy="15" rx="10" ry="8" fill="#fde68a" opacity="0.8"/>
+    <ellipse cx="-95" cy="15" rx="6" ry="5" fill="#fef9c3" opacity="0.9"/>
+
+    <!-- Taillight -->
+    <rect x="98" y="5" width="8" height="16" rx="3" ry="3" fill="#ef4444" opacity="0.6"/>
+
+    <!-- Front bumper detail -->
+    <line x1="-108" y1="38" x2="-85" y2="38" stroke="white" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+
+    <!-- Rear bumper detail -->
+    <line x1="85" y1="38" x2="108" y2="38" stroke="white" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+
+    <!-- Door line -->
+    <line x1="-5" y1="-5" x2="-5" y2="40" stroke="#15803d" stroke-width="1.5" opacity="0.4"/>
+
+    <!-- Door handle -->
+    <rect x="5" y="12" width="16" height="4" rx="2" ry="2" fill="#15803d" opacity="0.4"/>
+
+    <!-- Left wheel -->
+    <circle cx="-65" cy="48" r="20" fill="#374151"/>
+    <circle cx="-65" cy="48" r="14" fill="#6b7280"/>
+    <circle cx="-65" cy="48" r="6" fill="#9ca3af"/>
+    <circle cx="-65" cy="48" r="2.5" fill="#374151"/>
+
+    <!-- Right wheel -->
+    <circle cx="65" cy="48" r="20" fill="#374151"/>
+    <circle cx="65" cy="48" r="14" fill="#6b7280"/>
+    <circle cx="65" cy="48" r="6" fill="#9ca3af"/>
+    <circle cx="65" cy="48" r="2.5" fill="#374151"/>
+
+    <!-- Ground line -->
+    <line x1="-130" y1="68" x2="130" y2="68" stroke="#16a34a" stroke-width="2" stroke-linecap="round" opacity="0.3"/>
+  </g>
+
+  <!-- Text: "Car Image" -->
+  <text x="400" y="400" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="18" font-weight="500" fill="#16a34a" opacity="0.7" letter-spacing="0.5">
+    Car Image
+  </text>
+
+  <!-- Text: "800 × 600" -->
+  <text x="400" y="428" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#9ca3af" opacity="0.6" letter-spacing="0.3">
+    800 × 600
+  </text>
+</svg>
