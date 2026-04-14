@@ -1,0 +1,209 @@
+// Common types for the application
+export type Currency = 'SYP' | 'USD';
+
+export type PropertyType = 'apartment' | 'house' | 'land' | 'commercial' | 'villa' | 'office' | 'shop';
+
+export type ItemStatus = 'available_for_rent' | 'available_for_sale' | 'rented' | 'sold';
+
+export type ContractType = 'property' | 'car';
+
+export type ContractStatus = 'active' | 'expired' | 'cancelled';
+
+export type PaymentStatus = 'pending' | 'paid' | 'overdue';
+
+export type TransactionType = 'income' | 'expense';
+
+export type FuelType = 'petrol' | 'diesel' | 'electric' | 'hybrid';
+
+export type TransmissionType = 'manual' | 'automatic';
+
+export type MediaType = 'image' | 'video';
+
+export type DocumentEntityType = 'owner' | 'property' | 'car' | 'contract';
+
+export type BackupFrequency = 'daily' | 'weekly' | 'monthly';
+
+export interface CurrencyAmount {
+  amount: number;
+  currency: Currency;
+}
+
+// Database types
+export interface Owner {
+  id: string;
+  name: string;
+  phone: string;
+  phone2?: string;
+  email?: string;
+  address?: string;
+  idNumber?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  properties?: Property[];
+  cars?: Car[];
+}
+
+export interface Property {
+  id: string;
+  title: string;
+  propertyType: PropertyType;
+  address: string;
+  city: string;
+  area?: number;
+  rooms?: number;
+  bathrooms?: number;
+  floor?: number;
+  description?: string;
+  price: number;
+  currency: Currency;
+  status: ItemStatus;
+  ownerId: string;
+  owner?: Owner;
+  createdAt: string;
+  updatedAt: string;
+  contracts?: RentalContract[];
+  documents?: Document[];
+  media?: Media[];
+}
+
+export interface Car {
+  id: string;
+  title: string;
+  make: string;
+  model: string;
+  year?: number;
+  color?: string;
+  mileage?: number;
+  fuelType?: FuelType;
+  transmission?: TransmissionType;
+  description?: string;
+  price: number;
+  currency: Currency;
+  status: ItemStatus;
+  ownerId: string;
+  owner?: Owner;
+  createdAt: string;
+  updatedAt: string;
+  contracts?: RentalContract[];
+  documents?: Document[];
+  media?: Media[];
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  phone: string;
+  phone2?: string;
+  email?: string;
+  address?: string;
+  idNumber?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  contracts?: RentalContract[];
+}
+
+export interface RentalContract {
+  id: string;
+  contractNumber: string;
+  contractType: ContractType;
+  propertyId?: string;
+  carId?: string;
+  customerId: string;
+  ownerId: string;
+  startDate: string;
+  endDate: string;
+  monthlyAmount: number;
+  currency: Currency;
+  depositAmount: number;
+  depositCurrency: Currency;
+  notes?: string;
+  status: ContractStatus;
+  createdAt: string;
+  updatedAt: string;
+  property?: Property;
+  car?: Car;
+  customer?: Customer;
+  owner?: Owner;
+  payments?: Payment[];
+}
+
+export interface Payment {
+  id: string;
+  contractId: string;
+  amount: number;
+  currency: Currency;
+  dueDate: string;
+  paidDate?: string;
+  status: PaymentStatus;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  contract?: RentalContract;
+}
+
+export interface Transaction {
+  id: string;
+  type: TransactionType;
+  amount: number;
+  currency: Currency;
+  category?: string;
+  description?: string;
+  referenceId?: string;
+  date: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Document {
+  id: string;
+  entityType: DocumentEntityType;
+  entityId: string;
+  fileName: string;
+  filePath: string;
+  fileType: string;
+  fileSize?: number;
+  createdAt: string;
+}
+
+export interface Media {
+  id: string;
+  entityType: 'property' | 'car';
+  entityId: string;
+  fileName: string;
+  filePath: string;
+  fileType: MediaType;
+  fileSize?: number;
+  createdAt: string;
+}
+
+export interface BackupSchedule {
+  id: string;
+  name: string;
+  frequency: BackupFrequency;
+  time: string;
+  enabled: boolean;
+  lastRun?: string;
+  nextRun?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DashboardStats {
+  totalProperties: number;
+  totalCars: number;
+  totalOwners: number;
+  totalCustomers: number;
+  activeContracts: number;
+  pendingPayments: number;
+  totalIncomeSYP: number;
+  totalIncomeUSD: number;
+  totalExpenseSYP: number;
+  totalExpenseUSD: number;
+  rentedProperties: number;
+  soldProperties: number;
+  rentedCars: number;
+  soldCars: number;
+  overduePayments: number;
+}

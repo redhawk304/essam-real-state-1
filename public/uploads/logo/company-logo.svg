@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a5632;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#2d8659;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#d4a843;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#f0d78c;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <!-- Background circle -->
+  <circle cx="100" cy="100" r="95" fill="url(#bg)" stroke="url(#gold)" stroke-width="3"/>
+  <!-- Building icon -->
+  <rect x="60" y="70" width="35" height="55" rx="2" fill="none" stroke="url(#gold)" stroke-width="2.5"/>
+  <rect x="105" y="50" width="35" height="75" rx="2" fill="none" stroke="url(#gold)" stroke-width="2.5"/>
+  <!-- Windows -->
+  <rect x="68" y="78" width="8" height="8" rx="1" fill="url(#gold)" opacity="0.8"/>
+  <rect x="82" y="78" width="8" height="8" rx="1" fill="url(#gold)" opacity="0.8"/>
+  <rect x="68" y="92" width="8" height="8" rx="1" fill="url(#gold)" opacity="0.8"/>
+  <rect x="82" y="92" width="8" height="8" rx="1" fill="url(#gold)" opacity="0.8"/>
+  <rect x="113" y="58" width="8" height="8" rx="1" fill="url(#gold)" opacity="0.8"/>
+  <rect x="127" y="58" width="8" height="8" rx="1" fill="url(#gold)" opacity="0.8"/>
+  <rect x="113" y="72" width="8" height="8" rx="1" fill="url(#gold)" opacity="0.8"/>
+  <rect x="127" y="72" width="8" height="8" rx="1" fill="url(#gold)" opacity="0.8"/>
+  <rect x="113" y="86" width="8" height="8" rx="1" fill="url(#gold)" opacity="0.8"/>
+  <rect x="127" y="86" width="8" height="8" rx="1" fill="url(#gold)" opacity="0.8"/>
+  <!-- Doors -->
+  <rect x="73" y="108" width="10" height="17" rx="1" fill="url(#gold)" opacity="0.6"/>
+  <rect x="118" y="108" width="10" height="17" rx="1" fill="url(#gold)" opacity="0.6"/>
+  <!-- Company name -->
+  <text x="100" y="150" text-anchor="middle" fill="url(#gold)" font-family="Arial, sans-serif" font-size="14" font-weight="bold">مكتب عصام</text>
+  <!-- Subtitle -->
+  <text x="100" y="168" text-anchor="middle" fill="url(#gold)" font-family="Arial, sans-serif" font-size="9" opacity="0.9">للعقارات والسيارات</text>
+</svg>

@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// المالك - Owner
+model Owner {
+  id          String   @id @default(cuid())
+  name        String
+  phone       String
+  phone2      String?
+  email       String?
+  address     String?
+  idNumber    String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  properties  Property[]
+  cars        Car[]
+  contracts   RentalContract[]
+  documents   Document[] @relation("OwnerDocuments")
+}
+
+// العقار - Property
+model Property {
+  id            String   @id @default(cuid())
+  title         String
+  propertyType  String   // apartment, house, land, commercial, villa, office, shop
+  address       String
+  city          String   @default("")
+  area          Float?
+  rooms         Int?
+  bathrooms     Int?
+  floor         Int?
+  description   String?
+  price         Float
+  currency      String   @default("SYP") // SYP or USD
+  status        String   @default("available_for_rent") // available_for_rent, available_for_sale, rented, sold
+  ownerId       String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  owner         Owner    @relation(fields: [ownerId], references: [id])
+  contracts     RentalContract[]
+  documents     Document[]
+  media         Media[]
+}
+
+// السيارة - Car
+model Car {
+  id            String   @id @default(cuid())
+  title         String
+  make          String
+  model         String
+  year          Int?
+  color         String?
+  mileage       Int?
+  fuelType      String?  // petrol, diesel, electric, hybrid
+  transmission  String?  // manual, automatic
+  description   String?
+  price         Float
+  currency      String   @default("SYP") // SYP or USD
+  status        String   @default("available_for_rent") // available_for_rent, available_for_sale, rented, sold
+  ownerId       String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  owner         Owner    @relation(fields: [ownerId], references: [id])
+  contracts     RentalContract[]
+  documents     Document[]
+  media         Media[]
+}
+
+// العميل - Customer
+model Customer {
+  id          String   @id @default(cuid())
+  name        String
+  phone       String
+  phone2      String?
+  email       String?
+  address     String?
+  idNumber    String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  contracts   RentalContract[]
+}
+
+// عقد الإيجار - Rental Contract
+model RentalContract {
+  id              String   @id @default(cuid())
+  contractNumber  String   @unique
+  contractType    String   // property, car
+  propertyId      String?
+  carId           String?
+  customerId      String
+  ownerId         String
+  startDate       DateTime
+  endDate         DateTime
+  monthlyAmount   Float
+  currency        String   @default("SYP")
+  depositAmount   Float    @default(0)
+  depositCurrency String   @default("SYP")
+  notes           String?
+  status          String   @default("active") // active, expired, cancelled
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  property        Property?  @relation(fields: [propertyId], references: [id])
+  car             Car?       @relation(fields: [carId], references: [id])
+  customer        Customer   @relation(fields: [customerId], references: [id])
+  owner           Owner      @relation(fields: [ownerId], references: [id])
+  payments        Payment[]
+}
+
+// الدفعة - Payment
+model Payment {
+  id          String    @id @default(cuid())
+  contractId  String
+  amount      Float
+  currency    String    @default("SYP")
+  dueDate     DateTime
+  paidDate    DateTime?
+  status      String    @default("pending") // pending, paid, overdue
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  contract    RentalContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+}
+
+// الحركة المالية - Transaction (Accounting)
+model Transaction {
+  id          String   @id @default(cuid())
+  type        String   // income, expense
+  amount      Float
+  currency    String   @default("SYP")
+  category    String?
+  description String?
+  referenceId String?  // related entity ID
+  date        DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// الوثيقة - Document
+model Document {
+  id          String   @id @default(cuid())
+  entityType  String   // owner, property, car, contract
+  entityId    String
+  fileName    String
+  filePath    String
+  fileType    String
+  fileSize    Int?
+  createdAt   DateTime @default(now())
+
+  owner       Owner?   @relation("OwnerDocuments", fields: [entityId], references: [id], onDelete: Cascade)
+  property    Property? @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  car         Car?      @relation(fields: [entityId], references: [id], onDelete: Cascade)
+}
+
+// الوسائط - Media (Images & Videos)
+model Media {
+  id          String   @id @default(cuid())
+  entityType  String   // property, car
+  entityId    String
+  fileName    String
+  filePath    String
+  fileType    String   // image, video
+  fileSize    Int?
+  createdAt   DateTime @default(now())
+
+  property    Property? @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  car         Car?      @relation(fields: [entityId], references: [id], onDelete: Cascade)
+}
+
+// النسخ الاحتياطي - Backup Schedule
+model BackupSchedule {
+  id          String   @id @default(cuid())
+  name        String
+  frequency   String   // daily, weekly, monthly
+  time        String   // HH:mm
+  enabled     Boolean  @default(true)
+  lastRun     DateTime?
+  nextRun     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

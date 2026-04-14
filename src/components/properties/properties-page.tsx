@@ -1,0 +1,844 @@
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Building2,
+  Search,
+  Plus,
+  Edit2,
+  Trash2,
+  Eye,
+  MapPin,
+  BedDouble,
+  Bath,
+  Layers,
+  Maximize,
+  Filter,
+  X,
+  ImageIcon,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  PROPERTY_TYPE_LABELS,
+  STATUS_LABELS,
+  STATUS_COLORS,
+  CURRENCY_SYMBOLS,
+  CURRENCY_LABELS,
+} from '@/lib/constants';
+import type { Property, Owner, ItemStatus, PropertyType, Currency } from '@/lib/types';
+import { toast } from 'sonner';
+
+// Placeholder image
+const PLACEHOLDER_IMG = '/placeholder-property.svg';
+
+export default function PropertiesPage() {
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [owners, setOwners] = useState<Owner[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [filterType, setFilterType] = useState<string>('all');
+  const [filterCity, setFilterCity] = useState<string>('all');
+
+  // Dialog states
+  const [showFormDialog, setShowFormDialog] = useState(false);
+  const [showDetailDialog, setShowDetailDialog] = useState(false);
+  const [editingProperty, setEditingProperty] = useState<Property | null>(null);
+  const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [showFilters, setShowFilters] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  // Form state
+  const [formData, setFormData] = useState({
+    title: '',
+    propertyType: 'apartment' as PropertyType,
+    address: '',
+    city: '',
+    area: '',
+    rooms: '',
+    bathrooms: '',
+    floor: '',
+    description: '',
+    price: '',
+    currency: 'SYP' as Currency,
+    status: 'available_for_rent' as ItemStatus,
+    ownerId: '',
+  });
+
+  const fetchData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [propsRes, ownersRes] = await Promise.all([
+        fetch('/api/properties'),
+        fetch('/api/owners'),
+      ]);
+      if (propsRes.ok) {
+        const data = await propsRes.json();
+        setProperties(Array.isArray(data) ? data : data.data || []);
+      }
+      if (ownersRes.ok) {
+        const data = await ownersRes.json();
+        setOwners(Array.isArray(data) ? data : data.data || []);
+      }
+    } catch {
+      toast.error('فشل في تحميل بيانات العقارات');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  // Filtered properties
+  const filteredProperties = properties.filter((p) => {
+    const matchSearch =
+      !searchQuery ||
+      p.title.includes(searchQuery) ||
+      p.address.includes(searchQuery) ||
+      p.city.includes(searchQuery) ||
+      p.owner?.name.includes(searchQuery);
+    const matchStatus = filterStatus === 'all' || p.status === filterStatus;
+    const matchType = filterType === 'all' || p.propertyType === filterType;
+    const matchCity = filterCity === 'all' || p.city === filterCity;
+    return matchSearch && matchStatus && matchType && matchCity;
+  });
+
+  // Unique cities
+  const cities = [...new Set(properties.map((p) => p.city).filter(Boolean))];
+
+  const formatPrice = (amount: number, currency: Currency) => {
+    return `${amount.toLocaleString('ar-SY')} ${CURRENCY_SYMBOLS[currency] || currency}`;
+  };
+
+  const resetForm = () => {
+    setFormData({
+      title: '',
+      propertyType: 'apartment',
+      address: '',
+      city: '',
+      area: '',
+      rooms: '',
+      bathrooms: '',
+      floor: '',
+      description: '',
+      price: '',
+      currency: 'SYP',
+      status: 'available_for_rent',
+      ownerId: '',
+    });
+    setEditingProperty(null);
+  };
+
+  const openAddDialog = () => {
+    resetForm();
+    setShowFormDialog(true);
+  };
+
+  const openEditDialog = (property: Property) => {
+    setEditingProperty(property);
+    setFormData({
+      title: property.title,
+      propertyType: property.propertyType,
+      address: property.address,
+      city: property.city,
+      area: property.area?.toString() || '',
+      rooms: property.rooms?.toString() || '',
+      bathrooms: property.bathrooms?.toString() || '',
+      floor: property.floor?.toString() || '',
+      description: property.description || '',
+      price: property.price.toString(),
+      currency: property.currency,
+      status: property.status,
+      ownerId: property.ownerId,
+    });
+    setShowFormDialog(true);
+  };
+
+  const openDetailDialog = (property: Property) => {
+    setSelectedProperty(property);
+    setCurrentImageIndex(0);
+    setShowDetailDialog(true);
+  };
+
+  const handleSubmit = async () => {
+    if (!formData.title || !formData.address || !formData.city || !formData.price || !formData.ownerId) {
+      toast.error('يرجى ملء جميع الحقول المطلوبة');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      const body = {
+        ...formData,
+        area: formData.area ? Number(formData.area) : undefined,
+        rooms: formData.rooms ? Number(formData.rooms) : undefined,
+        bathrooms: formData.bathrooms ? Number(formData.bathrooms) : undefined,
+        floor: formData.floor ? Number(formData.floor) : undefined,
+        price: Number(formData.price),
+      };
+
+      const url = editingProperty ? `/api/properties/${editingProperty.id}` : '/api/properties';
+      const method = editingProperty ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      if (res.ok) {
+        toast.success(editingProperty ? 'تم تحديث العقار بنجاح' : 'تم إضافة العقار بنجاح');
+        setShowFormDialog(false);
+        fetchData();
+      } else {
+        const err = await res.json();
+        toast.error(err.error || 'حدث خطأ أثناء الحفظ');
+      }
+    } catch {
+      toast.error('فشل في حفظ العقار');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('هل أنت متأكد من حذف هذا العقار؟')) return;
+    try {
+      const res = await fetch(`/api/properties/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        toast.success('تم حذف العقار بنجاح');
+        fetchData();
+      } else {
+        toast.error('فشل في حذف العقار');
+      }
+    } catch {
+      toast.error('فشل في حذف العقار');
+    }
+  };
+
+  const handleStatusChange = async (property: Property, newStatus: ItemStatus) => {
+    try {
+      const res = await fetch(`/api/properties/${property.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...property, status: newStatus }),
+      });
+      if (res.ok) {
+        toast.success(`تم تغيير حالة العقار إلى: ${STATUS_LABELS[newStatus]}`);
+        fetchData();
+      } else {
+        toast.error('فشل في تغيير الحالة');
+      }
+    } catch {
+      toast.error('فشل في تغيير الحالة');
+    }
+  };
+
+  // Property card skeleton
+  const PropertyCardSkeleton = () => (
+    <Card className="overflow-hidden">
+      <Skeleton className="h-48 w-full rounded-none" />
+      <CardContent className="p-4 space-y-3">
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-1/2" />
+        <div className="flex gap-2">
+          <Skeleton className="h-6 w-16" />
+          <Skeleton className="h-6 w-16" />
+        </div>
+      </CardContent>
+    </Card>
+  );
+
+  const getFirstImage = (property: Property) => {
+    if (property.media && property.media.length > 0) {
+      return property.media[0].filePath;
+    }
+    return PLACEHOLDER_IMG;
+  };
+
+  return (
+    <div className="space-y-6 p-4 md:p-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold">العقارات</h1>
+          <p className="text-muted-foreground mt-1">إدارة العقارات المتاحة</p>
+        </div>
+        <Button onClick={openAddDialog} className="gap-2 self-start">
+          <Plus className="size-4" />
+          إضافة عقار
+        </Button>
+      </div>
+
+      {/* Search and Filters */}
+      <div className="space-y-3">
+        <div className="flex gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            <Input
+              placeholder="بحث بالعنوان، العنوان، المدينة، المالك..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pr-10"
+            />
+          </div>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setShowFilters(!showFilters)}
+          >
+            <Filter className="size-4" />
+          </Button>
+        </div>
+
+        <AnimatePresence>
+          {showFilters && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="overflow-hidden"
+            >
+              <div className="flex flex-wrap gap-3 p-4 rounded-lg border bg-accent/30">
+                <Select value={filterStatus} onValueChange={setFilterStatus}>
+                  <SelectTrigger className="w-[160px]">
+                    <SelectValue placeholder="الحالة" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">كل الحالات</SelectItem>
+                    {(Object.entries(STATUS_LABELS) as [ItemStatus, string][]).map(([key, label]) => (
+                      <SelectItem key={key} value={key}>{label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={filterType} onValueChange={setFilterType}>
+                  <SelectTrigger className="w-[160px]">
+                    <SelectValue placeholder="نوع العقار" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">كل الأنواع</SelectItem>
+                    {(Object.entries(PROPERTY_TYPE_LABELS) as [PropertyType, string][]).map(([key, label]) => (
+                      <SelectItem key={key} value={key}>{label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={filterCity} onValueChange={setFilterCity}>
+                  <SelectTrigger className="w-[160px]">
+                    <SelectValue placeholder="المدينة" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">كل المدن</SelectItem>
+                    {cities.map((city) => (
+                      <SelectItem key={city} value={city}>{city}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* Results Count */}
+      <div className="text-sm text-muted-foreground">
+        عرض {filteredProperties.length} من {properties.length} عقار
+      </div>
+
+      {/* Property Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <PropertyCardSkeleton key={i} />
+          ))}
+        </div>
+      ) : filteredProperties.length === 0 ? (
+        <div className="text-center py-16">
+          <Building2 className="size-16 text-muted-foreground/50 mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-muted-foreground">لا توجد عقارات</h3>
+          <p className="text-sm text-muted-foreground mt-1">
+            {searchQuery || filterStatus !== 'all' || filterType !== 'all'
+              ? 'جرّب تعديل عوامل التصفية'
+              : 'ابدأ بإضافة أول عقار'}
+          </p>
+          {!searchQuery && filterStatus === 'all' && filterType === 'all' && (
+            <Button onClick={openAddDialog} className="mt-4 gap-2">
+              <Plus className="size-4" />
+              إضافة عقار
+            </Button>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredProperties.map((property, i) => (
+            <motion.div
+              key={property.id}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.03 }}
+            >
+              <Card className="overflow-hidden hover:shadow-lg transition-all duration-200 group">
+                {/* Image */}
+                <div className="relative h-48 bg-muted overflow-hidden">
+                  <img
+                    src={getFirstImage(property)}
+                    alt={property.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
+                    }}
+                  />
+                  {property.media && property.media.length > 1 && (
+                    <div className="absolute top-2 left-2 bg-black/60 text-white rounded-full px-2 py-0.5 text-xs flex items-center gap-1">
+                      <ImageIcon className="size-3" />
+                      {property.media.length}
+                    </div>
+                  )}
+                  <Badge className={`absolute top-2 right-2 ${STATUS_COLORS[property.status]}`}>
+                    {STATUS_LABELS[property.status]}
+                  </Badge>
+                </div>
+
+                {/* Content */}
+                <CardContent className="p-4 space-y-3">
+                  <div>
+                    <h3 className="font-semibold text-sm line-clamp-1">{property.title}</h3>
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
+                      <MapPin className="size-3 shrink-0" />
+                      <span className="line-clamp-1">{property.address}, {property.city}</span>
+                    </div>
+                  </div>
+
+                  {/* Price */}
+                  <div className="text-lg font-bold text-primary">
+                    {formatPrice(property.price, property.currency)}
+                  </div>
+
+                  {/* Property Info */}
+                  <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                    {property.rooms && (
+                      <span className="flex items-center gap-1">
+                        <BedDouble className="size-3" /> {property.rooms} غرف
+                      </span>
+                    )}
+                    {property.bathrooms && (
+                      <span className="flex items-center gap-1">
+                        <Bath className="size-3" /> {property.bathrooms} حمام
+                      </span>
+                    )}
+                    {property.area && (
+                      <span className="flex items-center gap-1">
+                        <Maximize className="size-3" /> {property.area} م²
+                      </span>
+                    )}
+                    {property.floor && (
+                      <span className="flex items-center gap-1">
+                        <Layers className="size-3" /> الطابق {property.floor}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Type and Owner */}
+                  <div className="flex items-center justify-between">
+                    <Badge variant="outline" className="text-xs">
+                      {PROPERTY_TYPE_LABELS[property.propertyType]}
+                    </Badge>
+                    {property.owner && (
+                      <span className="text-xs text-muted-foreground">{property.owner.name}</span>
+                    )}
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-1 pt-2 border-t">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="gap-1 text-xs flex-1"
+                      onClick={() => openDetailDialog(property)}
+                    >
+                      <Eye className="size-3" />
+                      عرض
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="gap-1 text-xs flex-1"
+                      onClick={() => openEditDialog(property)}
+                    >
+                      <Edit2 className="size-3" />
+                      تعديل
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="gap-1 text-xs text-destructive hover:text-destructive"
+                      onClick={() => handleDelete(property.id)}
+                    >
+                      <Trash2 className="size-3" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          ))}
+        </div>
+      )}
+
+      {/* Add/Edit Dialog */}
+      <Dialog open={showFormDialog} onOpenChange={(open) => { setShowFormDialog(open); if (!open) resetForm(); }}>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {editingProperty ? 'تعديل العقار' : 'إضافة عقار جديد'}
+            </DialogTitle>
+            <DialogDescription>
+              {editingProperty ? 'قم بتعديل بيانات العقار' : 'أدخل بيانات العقار الجديد'}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>عنوان العقار *</Label>
+                <Input
+                  value={formData.title}
+                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  placeholder="مثال: شقة فاخرة في المزة"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>نوع العقار *</Label>
+                <Select value={formData.propertyType} onValueChange={(v: PropertyType) => setFormData({ ...formData, propertyType: v })}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.entries(PROPERTY_TYPE_LABELS) as [PropertyType, string][]).map(([key, label]) => (
+                      <SelectItem key={key} value={key}>{label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>العنوان *</Label>
+              <Input
+                value={formData.address}
+                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                placeholder="العنوان التفصيلي"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>المدينة *</Label>
+                <Input
+                  value={formData.city}
+                  onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                  placeholder="مثال: دمشق"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>الحالة</Label>
+                <Select value={formData.status} onValueChange={(v: ItemStatus) => setFormData({ ...formData, status: v })}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.entries(STATUS_LABELS) as [ItemStatus, string][]).map(([key, label]) => (
+                      <SelectItem key={key} value={key}>{label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="space-y-2">
+                <Label>المساحة (م²)</Label>
+                <Input
+                  type="number"
+                  value={formData.area}
+                  onChange={(e) => setFormData({ ...formData, area: e.target.value })}
+                  placeholder="0"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>الغرف</Label>
+                <Input
+                  type="number"
+                  value={formData.rooms}
+                  onChange={(e) => setFormData({ ...formData, rooms: e.target.value })}
+                  placeholder="0"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>الحمامات</Label>
+                <Input
+                  type="number"
+                  value={formData.bathrooms}
+                  onChange={(e) => setFormData({ ...formData, bathrooms: e.target.value })}
+                  placeholder="0"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>الطابق</Label>
+                <Input
+                  type="number"
+                  value={formData.floor}
+                  onChange={(e) => setFormData({ ...formData, floor: e.target.value })}
+                  placeholder="0"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label>السعر *</Label>
+                <Input
+                  type="number"
+                  value={formData.price}
+                  onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                  placeholder="0"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>العملة</Label>
+                <Select value={formData.currency} onValueChange={(v: Currency) => setFormData({ ...formData, currency: v })}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.entries(CURRENCY_LABELS) as [Currency, string][]).map(([key, label]) => (
+                      <SelectItem key={key} value={key}>{label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>المالك *</Label>
+                <Select value={formData.ownerId} onValueChange={(v) => setFormData({ ...formData, ownerId: v })}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="اختر المالك" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {owners.map((owner) => (
+                      <SelectItem key={owner.id} value={owner.id}>{owner.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>الوصف</Label>
+              <Textarea
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                placeholder="وصف تفصيلي للعقار..."
+                rows={3}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowFormDialog(false)}>
+              إلغاء
+            </Button>
+            <Button onClick={handleSubmit} disabled={saving}>
+              {saving ? 'جاري الحفظ...' : editingProperty ? 'تحديث' : 'إضافة'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Detail Dialog */}
+      <Dialog open={showDetailDialog} onOpenChange={setShowDetailDialog}>
+        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
+          {selectedProperty && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{selectedProperty.title}</DialogTitle>
+                <DialogDescription>
+                  {selectedProperty.address}, {selectedProperty.city}
+                </DialogDescription>
+              </DialogHeader>
+
+              {/* Image Gallery */}
+              {selectedProperty.media && selectedProperty.media.length > 0 && (
+                <div className="space-y-2">
+                  <div className="relative h-64 rounded-lg overflow-hidden bg-muted">
+                    <img
+                      src={selectedProperty.media[currentImageIndex].filePath}
+                      alt={selectedProperty.title}
+                      className="w-full h-full object-contain"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
+                      }}
+                    />
+                    {selectedProperty.media.length > 1 && (
+                      <>
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          className="absolute right-2 top-1/2 -translate-y-1/2"
+                          onClick={() => setCurrentImageIndex((i) => i - 1 < 0 ? selectedProperty.media!.length - 1 : i - 1)}
+                        >
+                          <ChevronRight className="size-4" />
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          className="absolute left-2 top-1/2 -translate-y-1/2"
+                          onClick={() => setCurrentImageIndex((i) => i + 1 >= selectedProperty.media!.length ? 0 : i + 1)}
+                        >
+                          <ChevronLeft className="size-4" />
+                        </Button>
+                        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/60 text-white rounded-full px-3 py-1 text-xs">
+                          {currentImageIndex + 1} / {selectedProperty.media.length}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <div className="flex gap-2 overflow-x-auto">
+                    {selectedProperty.media.map((m, idx) => (
+                      <div
+                        key={m.id}
+                        className={`w-16 h-16 rounded-md overflow-hidden cursor-pointer border-2 shrink-0 ${
+                          idx === currentImageIndex ? 'border-primary' : 'border-transparent'
+                        }`}
+                        onClick={() => setCurrentImageIndex(idx)}
+                      >
+                        <img
+                          src={m.filePath}
+                          alt=""
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Property Details */}
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">النوع</span>
+                    <span className="text-sm font-medium">{PROPERTY_TYPE_LABELS[selectedProperty.propertyType]}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">الحالة</span>
+                    <Badge className={STATUS_COLORS[selectedProperty.status]}>
+                      {STATUS_LABELS[selectedProperty.status]}
+                    </Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">السعر</span>
+                    <span className="text-sm font-bold">
+                      {formatPrice(selectedProperty.price, selectedProperty.currency)}
+                    </span>
+                  </div>
+                  {selectedProperty.area && (
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">المساحة</span>
+                      <span className="text-sm">{selectedProperty.area} م²</span>
+                    </div>
+                  )}
+                  {selectedProperty.rooms && (
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">الغرف</span>
+                      <span className="text-sm">{selectedProperty.rooms}</span>
+                    </div>
+                  )}
+                  {selectedProperty.bathrooms && (
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">الحمامات</span>
+                      <span className="text-sm">{selectedProperty.bathrooms}</span>
+                    </div>
+                  )}
+                  {selectedProperty.floor != null && (
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">الطابق</span>
+                      <span className="text-sm">{selectedProperty.floor}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">المالك</span>
+                    <span className="text-sm font-medium">{selectedProperty.owner?.name || '—'}</span>
+                  </div>
+                  {selectedProperty.owner?.phone && (
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">هاتف المالك</span>
+                      <span className="text-sm">{selectedProperty.owner.phone}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {selectedProperty.description && (
+                <div className="space-y-2">
+                  <Label>الوصف</Label>
+                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                    {selectedProperty.description}
+                  </p>
+                </div>
+              )}
+
+              {/* Status Change Actions */}
+              <div className="flex flex-wrap gap-2 pt-4 border-t">
+                <span className="text-sm text-muted-foreground self-center ml-2">تغيير الحالة:</span>
+                {(Object.entries(STATUS_LABELS) as [ItemStatus, string][]).map(([key, label]) => (
+                  <Button
+                    key={key}
+                    variant={selectedProperty.status === key ? 'default' : 'outline'}
+                    size="sm"
+                    disabled={selectedProperty.status === key}
+                    onClick={() => handleStatusChange(selectedProperty, key)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
