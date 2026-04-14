@@ -32,7 +32,6 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
         property: true,
         car: true,
         payments: { orderBy: { dueDate: 'asc' } },
-        documents: true,
       },
     });
 

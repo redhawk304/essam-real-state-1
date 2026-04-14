@@ -51,6 +51,9 @@ export async function POST(request: NextRequest) {
         filePath: validated.filePath,
         fileType: validated.fileType,
         fileSize: validated.fileSize,
+        // Set the appropriate FK column based on entityType
+        ...(validated.entityType === 'property' && { propertyId: validated.entityId }),
+        ...(validated.entityType === 'car' && { carId: validated.entityId }),
       },
     });
 

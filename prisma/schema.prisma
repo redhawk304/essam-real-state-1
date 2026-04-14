@@ -23,24 +23,26 @@ model Owner {
   properties  Property[]
   cars        Car[]
   contracts   RentalContract[]
-  documents   Document[] @relation("OwnerDocuments")
+  documents   Document[]
 }
 
 // العقار - Property
 model Property {
   id            String   @id @default(cuid())
   title         String
-  propertyType  String   // apartment, house, land, commercial, villa, office, shop
+  propertyType  String
   address       String
   city          String   @default("")
+  latitude      Float?
+  longitude     Float?
   area          Float?
   rooms         Int?
   bathrooms     Int?
   floor         Int?
   description   String?
   price         Float
-  currency      String   @default("SYP") // SYP or USD
-  status        String   @default("available_for_rent") // available_for_rent, available_for_sale, rented, sold
+  currency      String   @default("SYP")
+  status        String   @default("available_for_rent")
   ownerId       String
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -60,12 +62,12 @@ model Car {
   year          Int?
   color         String?
   mileage       Int?
-  fuelType      String?  // petrol, diesel, electric, hybrid
-  transmission  String?  // manual, automatic
+  fuelType      String?
+  transmission  String?
   description   String?
   price         Float
-  currency      String   @default("SYP") // SYP or USD
-  status        String   @default("available_for_rent") // available_for_rent, available_for_sale, rented, sold
+  currency      String   @default("SYP")
+  status        String   @default("available_for_rent")
   ownerId       String
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -96,7 +98,7 @@ model Customer {
 model RentalContract {
   id              String   @id @default(cuid())
   contractNumber  String   @unique
-  contractType    String   // property, car
+  contractType    String
   propertyId      String?
   carId           String?
   customerId      String
@@ -108,7 +110,7 @@ model RentalContract {
   depositAmount   Float    @default(0)
   depositCurrency String   @default("SYP")
   notes           String?
-  status          String   @default("active") // active, expired, cancelled
+  status          String   @default("active")
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -127,7 +129,7 @@ model Payment {
   currency    String    @default("SYP")
   dueDate     DateTime
   paidDate    DateTime?
-  status      String    @default("pending") // pending, paid, overdue
+  status      String    @default("pending")
   notes       String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -138,54 +140,59 @@ model Payment {
 // الحركة المالية - Transaction (Accounting)
 model Transaction {
   id          String   @id @default(cuid())
-  type        String   // income, expense
+  type        String
   amount      Float
   currency    String   @default("SYP")
   category    String?
   description String?
-  referenceId String?  // related entity ID
+  referenceId String?
   date        DateTime @default(now())
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
 
-// الوثيقة - Document
+// الوثيقة - Document (polymorphic via separate nullable FK columns)
 model Document {
   id          String   @id @default(cuid())
-  entityType  String   // owner, property, car, contract
-  entityId    String
+  entityType  String   // owner, property, car, customer, contract
+  entityId    String   // Generic ID for querying without joins
   fileName    String
   filePath    String
   fileType    String
   fileSize    Int?
   createdAt   DateTime @default(now())
 
-  owner       Owner?   @relation("OwnerDocuments", fields: [entityId], references: [id], onDelete: Cascade)
-  property    Property? @relation(fields: [entityId], references: [id], onDelete: Cascade)
-  car         Car?      @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  ownerId     String?
+  owner       Owner?   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  propertyId  String?
+  property    Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  carId       String?
+  car         Car?      @relation(fields: [carId], references: [id], onDelete: Cascade)
 }
 
-// الوسائط - Media (Images & Videos)
+// الوسائط - Media (polymorphic via separate nullable FK columns)
 model Media {
   id          String   @id @default(cuid())
   entityType  String   // property, car
-  entityId    String
+  entityId    String   // Generic ID for querying without joins
   fileName    String
   filePath    String
   fileType    String   // image, video
   fileSize    Int?
   createdAt   DateTime @default(now())
 
-  property    Property? @relation(fields: [entityId], references: [id], onDelete: Cascade)
-  car         Car?      @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  propertyId  String?
+  property    Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  carId       String?
+  car         Car?      @relation(fields: [carId], references: [id], onDelete: Cascade)
 }
 
 // النسخ الاحتياطي - Backup Schedule
 model BackupSchedule {
   id          String   @id @default(cuid())
   name        String
-  frequency   String   // daily, weekly, monthly
-  time        String   // HH:mm
+  frequency   String
+  time        String
   enabled     Boolean  @default(true)
   lastRun     DateTime?
   nextRun     DateTime?

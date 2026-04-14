@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: 'desc' },
       include: {
         _count: {
-          select: { properties: true, cars: true, contracts: true },
+          select: { properties: true, cars: true, contracts: true, documents: true },
         },
       },
     });

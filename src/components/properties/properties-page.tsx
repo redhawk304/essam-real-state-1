@@ -46,6 +46,8 @@ import {
 import type { Property, Owner, ItemStatus, PropertyType, Currency } from '@/lib/types';
 import { MediaUploader } from '@/components/shared/media-uploader';
 import { DocumentUploader } from '@/components/shared/document-uploader';
+import { MapPicker } from '@/components/shared/map-picker';
+import { MapView } from '@/components/shared/map-view';
 import { toast } from 'sonner';
 
 // Placeholder image
@@ -79,6 +81,8 @@ export default function PropertiesPage() {
     propertyType: 'apartment' as PropertyType,
     address: '',
     city: '',
+    latitude: '' as string,
+    longitude: '' as string,
     area: '',
     rooms: '',
     bathrooms: '',
@@ -143,6 +147,8 @@ export default function PropertiesPage() {
       propertyType: 'apartment',
       address: '',
       city: '',
+      latitude: '',
+      longitude: '',
       area: '',
       rooms: '',
       bathrooms: '',
@@ -168,6 +174,8 @@ export default function PropertiesPage() {
       propertyType: property.propertyType,
       address: property.address,
       city: property.city,
+      latitude: property.latitude?.toString() || '',
+      longitude: property.longitude?.toString() || '',
       area: property.area?.toString() || '',
       rooms: property.rooms?.toString() || '',
       bathrooms: property.bathrooms?.toString() || '',
@@ -202,6 +210,8 @@ export default function PropertiesPage() {
         bathrooms: formData.bathrooms ? Number(formData.bathrooms) : undefined,
         floor: formData.floor ? Number(formData.floor) : undefined,
         price: Number(formData.price),
+        latitude: formData.latitude ? Number(formData.latitude) : undefined,
+        longitude: formData.longitude ? Number(formData.longitude) : undefined,
       };
 
       const url = editingProperty ? `/api/properties/${editingProperty.id}` : '/api/properties';
@@ -600,6 +610,21 @@ export default function PropertiesPage() {
                     />
                   </div>
 
+                  {/* Google Maps / Location Picker */}
+                  <MapPicker
+                    latitude={formData.latitude ? Number(formData.latitude) : null}
+                    longitude={formData.longitude ? Number(formData.longitude) : null}
+                    address={formData.address}
+                    onLocationSelect={(lat, lng, addr) => {
+                      setFormData({
+                        ...formData,
+                        latitude: lat.toString(),
+                        longitude: lng.toString(),
+                        address: addr || formData.address,
+                      });
+                    }}
+                  />
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label>المدينة *</Label>
@@ -959,6 +984,15 @@ export default function PropertiesPage() {
                 </CardContent>
               </Card>
             </div>
+
+            {/* Map View */}
+            {selectedProperty.latitude && selectedProperty.longitude && (
+              <MapView
+                latitude={selectedProperty.latitude}
+                longitude={selectedProperty.longitude}
+                address={selectedProperty.address}
+              />
+            )}
 
             {/* Documents List */}
             {selectedProperty.documents && selectedProperty.documents.length > 0 && (

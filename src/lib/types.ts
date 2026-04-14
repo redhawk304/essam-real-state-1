@@ -50,6 +50,8 @@ export interface Property {
   propertyType: PropertyType;
   address: string;
   city: string;
+  latitude?: number;
+  longitude?: number;
   area?: number;
   rooms?: number;
   bathrooms?: number;
