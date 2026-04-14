@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: false,
   allowedDevOrigins: ["*"],
+  // Reduce memory usage in dev
+  experimental: {
+    optimizeCss: false,
+  },
 };
 
 export default nextConfig;
