@@ -47,6 +47,7 @@ import { MediaUploader, type MediaUploaderHandle } from '@/components/shared/med
 import { DocumentUploader, type DocumentUploaderHandle } from '@/components/shared/document-uploader';
 import { MediaManager } from '@/components/shared/media-manager';
 import { DocumentManager } from '@/components/shared/document-manager';
+import { PaginationControls } from '@/components/shared/pagination-controls';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store/app-store';
 
@@ -60,6 +61,8 @@ export default function CarsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [showFilters, setShowFilters] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   // View state
   const [view, setView] = useState<'list' | 'form' | 'detail'>('list');
@@ -157,6 +160,21 @@ export default function CarsPage() {
     const matchStatus = filterStatus === 'all' || c.status === filterStatus;
     return matchSearch && matchStatus;
   });
+
+  // Pagination
+  const totalPages = Math.max(1, Math.ceil(filteredCars.length / itemsPerPage));
+  const paginatedCars = filteredCars.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const handleItemsPerPageChange = (size: number) => {
+    setItemsPerPage(size);
+    setCurrentPage(1);
+  };
 
   const formatPrice = (amount: number, currency: Currency) => {
     return `${amount.toLocaleString()} ${CURRENCY_SYMBOLS[currency] || currency}`;
@@ -347,7 +365,7 @@ export default function CarsPage() {
               <Input
                 placeholder="بحث بالعنوان، الماركة، الموديل، السنة، المالك..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                 className="pr-10"
               />
             </div>
@@ -366,7 +384,7 @@ export default function CarsPage() {
                 className="overflow-hidden"
               >
                 <div className="flex flex-wrap gap-3 p-4 rounded-lg border bg-accent/30">
-                  <Select value={filterStatus} onValueChange={setFilterStatus}>
+                  <Select value={filterStatus} onValueChange={(v) => { setFilterStatus(v); setCurrentPage(1); }}>
                     <SelectTrigger className="w-[160px]">
                       <SelectValue placeholder="الحالة" />
                     </SelectTrigger>
@@ -412,8 +430,9 @@ export default function CarsPage() {
             )}
           </div>
         ) : (
+          <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredCars.map((car, i) => (
+            {paginatedCars.map((car, i) => (
               <motion.div
                 key={car.id}
                 initial={{ opacity: 0, y: 20 }}
@@ -586,6 +605,15 @@ export default function CarsPage() {
               </motion.div>
             ))}
           </div>
+          <PaginationControls
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredCars.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={handlePageChange}
+            onItemsPerPageChange={handleItemsPerPageChange}
+          />
+          </>
         )}
       </div>
     );

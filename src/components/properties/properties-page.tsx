@@ -49,6 +49,7 @@ import { MediaUploader, type MediaUploaderHandle } from '@/components/shared/med
 import { DocumentUploader, type DocumentUploaderHandle } from '@/components/shared/document-uploader';
 import { MediaManager } from '@/components/shared/media-manager';
 import { DocumentManager } from '@/components/shared/document-manager';
+import { PaginationControls } from '@/components/shared/pagination-controls';
 import { MapPicker } from '@/components/shared/map-picker';
 import { MapView } from '@/components/shared/map-view';
 import { toast } from 'sonner';
@@ -80,6 +81,8 @@ export default function PropertiesPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [saving, setSaving] = useState(false);
   const [cardSlides, setCardSlides] = useState<Record<string, number>>({});
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const mediaUploaderRef = useRef<MediaUploaderHandle>(null);
   const docUploaderRef = useRef<DocumentUploaderHandle>(null);
@@ -173,6 +176,21 @@ export default function PropertiesPage() {
     const matchCity = filterCity === 'all' || p.city === filterCity;
     return matchSearch && matchStatus && matchType && matchCity;
   });
+
+  // Pagination
+  const totalPages = Math.max(1, Math.ceil(filteredProperties.length / itemsPerPage));
+  const paginatedProperties = filteredProperties.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const handleItemsPerPageChange = (size: number) => {
+    setItemsPerPage(size);
+    setCurrentPage(1);
+  };
 
   // Unique cities
   const cities = [...new Set(properties.map((p) => p.city).filter(Boolean))];
@@ -391,7 +409,7 @@ export default function PropertiesPage() {
                   <Input
                     placeholder="بحث بالعنوان، العنوان، المدينة، المالك..."
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                     className="pr-10"
                   />
                 </div>
@@ -414,7 +432,7 @@ export default function PropertiesPage() {
                     className="overflow-hidden"
                   >
                     <div className="flex flex-wrap gap-3 p-4 rounded-lg border bg-accent/30">
-                      <Select value={filterStatus} onValueChange={setFilterStatus}>
+                      <Select value={filterStatus} onValueChange={(v) => { setFilterStatus(v); setCurrentPage(1); }}>
                         <SelectTrigger className="w-[160px]">
                           <SelectValue placeholder="الحالة" />
                         </SelectTrigger>
@@ -425,7 +443,7 @@ export default function PropertiesPage() {
                           ))}
                         </SelectContent>
                       </Select>
-                      <Select value={filterType} onValueChange={setFilterType}>
+                      <Select value={filterType} onValueChange={(v) => { setFilterType(v); setCurrentPage(1); }}>
                         <SelectTrigger className="w-[160px]">
                           <SelectValue placeholder="نوع العقار" />
                         </SelectTrigger>
@@ -436,7 +454,7 @@ export default function PropertiesPage() {
                           ))}
                         </SelectContent>
                       </Select>
-                      <Select value={filterCity} onValueChange={setFilterCity}>
+                      <Select value={filterCity} onValueChange={(v) => { setFilterCity(v); setCurrentPage(1); }}>
                         <SelectTrigger className="w-[160px]">
                           <SelectValue placeholder="المدينة" />
                         </SelectTrigger>
@@ -482,8 +500,9 @@ export default function PropertiesPage() {
                 )}
               </div>
             ) : (
+              <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredProperties.map((property, i) => (
+                {paginatedProperties.map((property, i) => (
                   <motion.div
                     key={property.id}
                     initial={{ opacity: 0, y: 20 }}
@@ -674,6 +693,15 @@ export default function PropertiesPage() {
                   </motion.div>
                 ))}
               </div>
+                <PaginationControls
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  totalItems={filteredProperties.length}
+                  itemsPerPage={itemsPerPage}
+                  onPageChange={handlePageChange}
+                  onItemsPerPageChange={handleItemsPerPageChange}
+                />
+              </>
             )}
           </motion.div>
         )}
