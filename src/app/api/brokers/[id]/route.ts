@@ -24,10 +24,6 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       where: { id },
       include: {
         commissions: {
-          include: {
-            customer: { select: { id: true, name: true } },
-            owner: { select: { id: true, name: true } },
-          },
           orderBy: { createdAt: 'desc' },
         },
       },
@@ -37,7 +33,26 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'الوسيط غير موجود' }, { status: 404 });
     }
 
-    return NextResponse.json({ data: broker });
+    // Enrich commissions with customer and owner names
+    const customerIds = [...new Set(broker.commissions.map(c => c.customerId).filter((id): id is string => !!id))];
+    const ownerIds = [...new Set(broker.commissions.map(c => c.ownerId).filter((id): id is string => !!id))];
+    const [customers, owners] = await Promise.all([
+      customerIds.length > 0 ? db.customer.findMany({ where: { id: { in: customerIds } }, select: { id: true, name: true } }) : [],
+      ownerIds.length > 0 ? db.owner.findMany({ where: { id: { in: ownerIds } }, select: { id: true, name: true } }) : [],
+    ]);
+    const customerMap = Object.fromEntries(customers.map(c => [c.id, c.name]));
+    const ownerMap = Object.fromEntries(owners.map(o => [o.id, o.name]));
+
+    const enrichedBroker = {
+      ...broker,
+      commissions: broker.commissions.map(c => ({
+        ...c,
+        customerName: c.customerId ? customerMap[c.customerId] || null : null,
+        ownerName: c.ownerId ? ownerMap[c.ownerId] || null : null,
+      })),
+    };
+
+    return NextResponse.json({ data: enrichedBroker });
   } catch (error) {
     console.error('Error fetching broker:', error);
     return NextResponse.json({ error: 'فشل في جلب الوسيط' }, { status: 500 });

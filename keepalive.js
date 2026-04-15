@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const logFile = path.join(__dirname, 'dev.log');
-const logStream = fs.createWriteStream(logFile, { flags: 'a' });
+const logStream = fs.createWriteStream(logFile, { flags: 'w' });
 
 function log(msg) {
   const ts = new Date().toISOString();
@@ -15,7 +15,7 @@ function log(msg) {
 
 function ping() {
   return new Promise((resolve) => {
-    const req = http.get('http://127.0.0.1:3000/', { timeout: 2000 }, (res) => {
+    const req = http.get('http://127.0.0.1:3000/', { timeout: 5000 }, (res) => {
       res.resume();
       resolve(res.statusCode === 200);
     });
@@ -36,34 +36,31 @@ function startServer() {
   restartCount++;
   log(`Starting server (restart #${restartCount})...`);
 
-  server = spawn('npx', ['next', 'dev', '-p', '3000'], {
+  server = spawn('bun', ['run', 'dev'], {
     cwd: __dirname,
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=512' },
+    env: { ...process.env },
   });
 
-  server.stdout.on('data', (d) => log(d.toString().trim()));
-  server.stderr.on('data', (d) => log(d.toString().trim()));
+  server.stdout.on('data', (d) => log(d.toString().trimEnd()));
+  server.stderr.on('data', (d) => log(d.toString().trimEnd()));
 
   server.on('exit', (code) => {
     log(`Server exited with code ${code}`);
-    setTimeout(startServer, 2000);
+    setTimeout(startServer, 3000);
   });
 }
 
 // Start server
 startServer();
 
-// Keep-alive pinger every 2 seconds
+// Keep-alive pinger every 3 seconds
 setInterval(async () => {
   const alive = await ping();
-  if (!alive && server) {
-    // Check if server process is still running
-    if (server.exitCode !== null) {
-      log('Server process gone, restart will happen automatically');
-    }
+  if (!alive && server && server.exitCode !== null) {
+    log('Server process gone, restart will happen automatically');
   }
-}, 2000);
+}, 3000);
 
 // Handle signals
 ['SIGTERM', 'SIGINT', 'SIGPIPE'].forEach((sig) => {

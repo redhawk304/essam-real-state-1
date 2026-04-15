@@ -50,8 +50,8 @@ export async function GET(request: NextRequest) {
     });
 
     // Enrich with customer and owner names
-    const customerIds = [...new Set(commissions.map(c => c.customerId).filter(Boolean))];
-    const ownerIds = [...new Set(commissions.map(c => c.ownerId).filter(Boolean))];
+    const customerIds = [...new Set(commissions.map(c => c.customerId).filter((id): id is string => !!id))];
+    const ownerIds = [...new Set(commissions.map(c => c.ownerId).filter((id): id is string => !!id))];
     const [customers, owners] = await Promise.all([
       customerIds.length > 0 ? db.customer.findMany({ where: { id: { in: customerIds } }, select: { id: true, name: true } }) : [],
       ownerIds.length > 0 ? db.owner.findMany({ where: { id: { in: ownerIds } }, select: { id: true, name: true } }) : [],
