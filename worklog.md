@@ -72,3 +72,30 @@ Replaced the property/car-based contract type system with a new sell/buy/rent op
 
 ## Lint
 - Only pre-existing errors in `keepalive.js` (not related to changes)
+
+---
+Task ID: 1
+Agent: Main Agent
+Task: Add Agent (مندوب) to contracts with commission tracking
+
+Work Log:
+- Added Agent model to Prisma schema (name, phone, phone2, email, address, idNumber, notes, defaultCommissionRate, status)
+- Added agent fields to RentalContract: agentId, agentCommissionRate, agentCommissionAmount, agentCommissionCurrency
+- Pushed schema to database and regenerated Prisma client
+- Added Agent TypeScript interface and AgentStatus type
+- Updated RentalContract interface with agent fields and agent relation
+- Added AGENT_STATUS_LABELS and AGENT_STATUS_COLORS constants
+- Added 'agents' to NAV_ITEMS with UserCog icon
+- Created Agent API routes (CRUD): /api/agents and /api/agents/[id]
+- Updated Contract API routes to include agent fields in create/update/list/get
+- Created agents-page.tsx with list/form/detail views matching brokers page pattern
+- Updated contracts-page.tsx: agent selection with inline creation, agent commission card, agent display in list cards and detail view
+- Added 'agents' to PageId type in app-store.ts
+- Added UserCog to sidebar iconMap and AgentsPage to pageComponents
+- All APIs verified working, dev server running cleanly
+
+Stage Summary:
+- Full Agent management system implemented
+- Agent can be assigned to contracts with independent commission tracking (separate from broker commission)
+- Agents page accessible from sidebar navigation
+- Commission auto-calculation supported (rate % → amount) for both broker and agent

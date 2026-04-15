@@ -20,6 +20,7 @@ import {
   Handshake,
   Loader2,
   Briefcase,
+  UserCog,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -52,6 +53,7 @@ import type {
   Customer,
   Owner,
   Broker,
+  Agent,
   Payment,
   ContractType,
   ContractStatus,
@@ -90,6 +92,14 @@ export default function ContractsPage() {
   const [newBroker, setNewBroker] = useState({ name: '', phone: '', defaultCommissionRate: '' });
   const [creatingBroker, setCreatingBroker] = useState(false);
 
+  // Inline agent creation
+  const [showNewAgent, setShowNewAgent] = useState(false);
+  const [newAgent, setNewAgent] = useState({ name: '', phone: '', defaultCommissionRate: '' });
+  const [creatingAgent, setCreatingAgent] = useState(false);
+
+  // Agents list
+  const [agents, setAgents] = useState<Agent[]>([]);
+
   // Form state
   const [formData, setFormData] = useState({
     contractType: 'sell' as ContractType,
@@ -111,19 +121,24 @@ export default function ContractsPage() {
     commissionRate: '',
     commissionAmount: '',
     commissionCurrency: 'SYP' as Currency,
+    agentId: '',
+    agentCommissionRate: '',
+    agentCommissionAmount: '',
+    agentCommissionCurrency: 'SYP' as Currency,
     notes: '',
   });
 
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      const [contractsRes, propsRes, carsRes, custRes, ownRes, brokRes] = await Promise.all([
+      const [contractsRes, propsRes, carsRes, custRes, ownRes, brokRes, agntRes] = await Promise.all([
         fetch('/api/contracts'),
         fetch('/api/properties'),
         fetch('/api/cars'),
         fetch('/api/customers'),
         fetch('/api/owners'),
         fetch('/api/brokers'),
+        fetch('/api/agents'),
       ]);
       if (contractsRes.ok) {
         const data = await contractsRes.json();
@@ -149,6 +164,10 @@ export default function ContractsPage() {
         const data = await brokRes.json();
         setBrokers(Array.isArray(data) ? data : data.data || []);
       }
+      if (agntRes.ok) {
+        const data = await agntRes.json();
+        setAgents(Array.isArray(data) ? data : data.data || []);
+      }
     } catch {
       toast.error('فشل في تحميل بيانات العقود');
     } finally {
@@ -168,7 +187,8 @@ export default function ContractsPage() {
       c.owner?.name.includes(searchQuery) ||
       c.property?.title.includes(searchQuery) ||
       c.car?.title.includes(searchQuery) ||
-      c.broker?.name.includes(searchQuery);
+      c.broker?.name.includes(searchQuery) ||
+      c.agent?.name.includes(searchQuery);
     const matchStatus = filterStatus === 'all' || c.status === filterStatus;
     const matchType = filterType === 'all' || c.contractType === filterType;
     return matchSearch && matchStatus && matchType;
@@ -199,12 +219,18 @@ export default function ContractsPage() {
       commissionRate: '',
       commissionAmount: '',
       commissionCurrency: 'SYP',
+      agentId: '',
+      agentCommissionRate: '',
+      agentCommissionAmount: '',
+      agentCommissionCurrency: 'SYP',
       notes: '',
     });
     setShowNewCustomer(false);
     setNewCustomer({ name: '', phone: '' });
     setShowNewBroker(false);
     setNewBroker({ name: '', phone: '', defaultCommissionRate: '' });
+    setShowNewAgent(false);
+    setNewAgent({ name: '', phone: '', defaultCommissionRate: '' });
   };
 
   // Available items filtered by contract type
@@ -291,6 +317,45 @@ export default function ContractsPage() {
     }
   };
 
+  // Inline agent creation
+  const handleCreateAgent = async () => {
+    if (!newAgent.name.trim() || !newAgent.phone.trim()) {
+      toast.error('يرجى إدخال اسم المندوب ورقم الهاتف');
+      return;
+    }
+    try {
+      setCreatingAgent(true);
+      const res = await fetch('/api/agents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newAgent.name.trim(),
+          phone: newAgent.phone.trim(),
+          defaultCommissionRate: newAgent.defaultCommissionRate ? Number(newAgent.defaultCommissionRate) : undefined,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const created = data.data || data;
+        setAgents((prev) => [created, ...prev]);
+        setFormData((prev) => ({ ...prev, agentId: created.id }));
+        if (created.defaultCommissionRate && !formData.agentCommissionRate) {
+          setFormData((prev) => ({ ...prev, agentCommissionRate: created.defaultCommissionRate.toString() }));
+        }
+        setShowNewAgent(false);
+        setNewAgent({ name: '', phone: '', defaultCommissionRate: '' });
+        toast.success('تم إضافة المندوب بنجاح');
+      } else {
+        const err = await res.json();
+        toast.error(err.error || 'فشل في إضافة المندوب');
+      }
+    } catch {
+      toast.error('فشل في إضافة المندوب');
+    } finally {
+      setCreatingAgent(false);
+    }
+  };
+
   // Calculate month diff for auto commission
   const monthDiff = (() => {
     if (formData.startDate && formData.endDate) {
@@ -357,6 +422,10 @@ export default function ContractsPage() {
       if (formData.commissionRate) body.commissionRate = Number(formData.commissionRate);
       if (formData.commissionAmount) body.commissionAmount = Number(formData.commissionAmount);
       if (formData.commissionCurrency) body.commissionCurrency = formData.commissionCurrency;
+      if (formData.agentId) body.agentId = formData.agentId;
+      if (formData.agentCommissionRate) body.agentCommissionRate = Number(formData.agentCommissionRate);
+      if (formData.agentCommissionAmount) body.agentCommissionAmount = Number(formData.agentCommissionAmount);
+      if (formData.agentCommissionCurrency) body.agentCommissionCurrency = formData.agentCommissionCurrency;
 
       if (isRent) {
         body.startDate = formData.startDate;
@@ -617,6 +686,12 @@ export default function ContractsPage() {
                                 <span>الوكيل: {contract.broker.name}</span>
                               </div>
                             )}
+                            {contract.agent && (
+                              <div className="flex items-center gap-1 text-muted-foreground">
+                                <UserCog className="size-3" />
+                                <span>المندوب: {contract.agent.name}</span>
+                              </div>
+                            )}
                           </div>
 
                           {/* Dates */}
@@ -640,6 +715,17 @@ export default function ContractsPage() {
                               </span>
                               <span className="font-medium text-amber-700">
                                 {formatPrice(contract.commissionAmount, contract.commissionCurrency || 'SYP')}
+                              </span>
+                            </div>
+                          )}
+                          {contract.agentCommissionAmount != null && contract.agentCommissionAmount > 0 && (
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-muted-foreground flex items-center gap-1">
+                                <UserCog className="size-3 text-teal-600" />
+                                عمولة المندوب ({contract.agentCommissionRate}%)
+                              </span>
+                              <span className="font-medium text-teal-700">
+                                {formatPrice(contract.agentCommissionAmount, contract.agentCommissionCurrency || 'SYP')}
                               </span>
                             </div>
                           )}
@@ -883,6 +969,89 @@ export default function ContractsPage() {
                     )}
                   </div>
 
+                  {/* Agent with inline creation */}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Label className="flex-shrink-0">المندوب</Label>
+                      <span className="text-xs text-muted-foreground">(اختياري)</span>
+                    </div>
+                    {!showNewAgent ? (
+                      <div className="flex gap-2">
+                        <Select value={formData.agentId} onValueChange={(v) => {
+                          setFormData({ ...formData, agentId: v });
+                          const agnt = agents.find((a) => a.id === v);
+                          if (agnt && !formData.agentCommissionRate) {
+                            setFormData((prev) => ({ ...prev, agentCommissionRate: agnt.defaultCommissionRate?.toString() || '' }));
+                          }
+                        }}>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="اختر المندوب" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {agents.filter((a) => a.status === 'active').map((a) => (
+                              <SelectItem key={a.id} value={a.id}>{a.name} — {a.phone}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="shrink-0 gap-1 whitespace-nowrap"
+                          onClick={() => setShowNewAgent(true)}
+                        >
+                          <Plus className="size-3" />
+                          مندوب جديد
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-2 p-3 rounded-lg border bg-accent/30">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium">إضافة مندوب جديد</span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="size-6 p-0"
+                            onClick={() => { setShowNewAgent(false); setNewAgent({ name: '', phone: '', defaultCommissionRate: '' }); }}
+                          >
+                            <XCircle className="size-3" />
+                          </Button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <Input
+                            placeholder="اسم المندوب"
+                            value={newAgent.name}
+                            onChange={(e) => setNewAgent({ ...newAgent, name: e.target.value })}
+                          />
+                          <Input
+                            placeholder="رقم الهاتف"
+                            value={newAgent.phone}
+                            onChange={(e) => setNewAgent({ ...newAgent, phone: e.target.value })}
+                            dir="ltr"
+                          />
+                          <Input
+                            placeholder="نسبة العمولة %"
+                            type="number"
+                            value={newAgent.defaultCommissionRate}
+                            onChange={(e) => setNewAgent({ ...newAgent, defaultCommissionRate: e.target.value })}
+                            dir="ltr"
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="w-fit gap-1"
+                          disabled={creatingAgent}
+                          onClick={handleCreateAgent}
+                        >
+                          {creatingAgent ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
+                          إضافة وحفظ
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+
                   {/* Customer with inline creation */}
                   <div className="space-y-2">
                     <Label>العميل *</Label>
@@ -1046,15 +1215,15 @@ export default function ContractsPage() {
                             value={formData.commissionRate}
                             onChange={(e) => {
                               const rate = e.target.value;
-n                              let amount = formData.commissionAmount;
-n                              if (rate) {
-n                                const total = isRent
-n                                  ? (Number(formData.monthlyAmount) * monthDiff)
-n                                  : Number(formData.totalPrice);
-n                                amount = (total * Number(rate) / 100).toFixed(0);
+                              let amount = formData.commissionAmount;
+                              if (rate) {
+                                const total = isRent
+                                  ? (Number(formData.monthlyAmount) * monthDiff)
+                                  : Number(formData.totalPrice);
+                                amount = (total * Number(rate) / 100).toFixed(0);
                               }
-n                              setFormData({ ...formData, commissionRate: rate, commissionAmount: amount });
-n                            }}
+                              setFormData({ ...formData, commissionRate: rate, commissionAmount: amount });
+                            }}
                             placeholder="مثال: 2.5"
                             dir="ltr"
                           />
@@ -1082,6 +1251,65 @@ n                            }}
                       </div>
                     </CardContent>
                   </Card>
+
+                  {/* Agent Commission */}
+                  {(formData.agentId || formData.agentCommissionRate || formData.agentCommissionAmount) && (
+                    <Card className="border-dashed border-teal-300">
+                      <CardHeader className="pb-3">
+                        <CardTitle className="flex items-center gap-2 text-base">
+                          <UserCog className="size-4 text-teal-600" />
+                          عمولة المندوب
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                          <div className="space-y-2">
+                            <Label>نسبة العمولة %</Label>
+                            <Input
+                              type="number"
+                              step="0.1"
+                              min="0"
+                              max="100"
+                              value={formData.agentCommissionRate}
+                              onChange={(e) => {
+                                const rate = e.target.value;
+                                let amount = formData.agentCommissionAmount;
+                                if (rate) {
+                                  const total = isRent
+                                    ? (Number(formData.monthlyAmount) * monthDiff)
+                                    : Number(formData.totalPrice);
+                                  amount = (total * Number(rate) / 100).toFixed(0);
+                                }
+                                setFormData({ ...formData, agentCommissionRate: rate, agentCommissionAmount: amount });
+                              }}
+                              placeholder="مثال: 2.5"
+                              dir="ltr"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>مبلغ العمولة</Label>
+                            <Input
+                              type="number"
+                              value={formData.agentCommissionAmount}
+                              onChange={(e) => setFormData({ ...formData, agentCommissionAmount: e.target.value })}
+                              placeholder="0"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>عملة العمولة</Label>
+                            <Select value={formData.agentCommissionCurrency} onValueChange={(v: Currency) => setFormData({ ...formData, agentCommissionCurrency: v })}>
+                              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                {(Object.entries(CURRENCY_LABELS) as [Currency, string][]).map(([key, label]) => (
+                                  <SelectItem key={key} value={key}>{label}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
 
                   {/* Notes */}
                   <div className="space-y-2">
@@ -1196,6 +1424,15 @@ n                            }}
                         </span>
                       </div>
                     )}
+                    {selectedContract.agent && (
+                      <div className="flex justify-between">
+                        <span className="text-sm text-muted-foreground">المندوب</span>
+                        <span className="text-sm flex items-center gap-1">
+                          <UserCog className="size-3.5 text-teal-600" />
+                          {selectedContract.agent.name}
+                        </span>
+                      </div>
+                    )}
                     {selectedContract.contractDate ? (
                       <div className="flex justify-between">
                         <span className="text-sm text-muted-foreground">تاريخ العقد</span>
@@ -1250,6 +1487,14 @@ n                            }}
                         <span className="text-sm text-muted-foreground">العمولة ({selectedContract.commissionRate}%)</span>
                         <span className="text-sm font-bold text-amber-600">
                           {formatPrice(selectedContract.commissionAmount, selectedContract.commissionCurrency || 'SYP')}
+                        </span>
+                      </div>
+                    )}
+                    {selectedContract.agentCommissionRate != null && selectedContract.agentCommissionAmount != null && selectedContract.agentCommissionAmount > 0 && (
+                      <div className="flex justify-between">
+                        <span className="text-sm text-muted-foreground">عمولة المندوب ({selectedContract.agentCommissionRate}%)</span>
+                        <span className="text-sm font-bold text-teal-600">
+                          {formatPrice(selectedContract.agentCommissionAmount, selectedContract.agentCommissionCurrency || 'SYP')}
                         </span>
                       </div>
                     )}

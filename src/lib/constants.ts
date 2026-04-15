@@ -103,6 +103,16 @@ export const BROKER_STATUS_COLORS: Record<string, string> = {
   inactive: 'bg-gray-100 text-gray-800',
 };
 
+export const AGENT_STATUS_LABELS: Record<string, string> = {
+  active: 'نشط',
+  inactive: 'غير نشط',
+};
+
+export const AGENT_STATUS_COLORS: Record<string, string> = {
+  active: 'bg-emerald-100 text-emerald-800',
+  inactive: 'bg-gray-100 text-gray-800',
+};
+
 export const PROCESS_TYPE_LABELS: Record<string, string> = {
   sell: 'بيع',
   rent: 'إيجار',
@@ -173,6 +183,7 @@ export const NAV_ITEMS = [
   { id: 'properties', label: 'العقارات', icon: 'Building2' },
   { id: 'cars', label: 'السيارات', icon: 'Car' },
   { id: 'brokers', label: 'الوسطاء', icon: 'Briefcase' },
+  { id: 'agents', label: 'المندوبين', icon: 'UserCog' },
   { id: 'owners', label: 'الملاك', icon: 'UserCheck' },
   { id: 'customers', label: 'العملاء', icon: 'Users' },
   { id: 'contracts', label: 'العقود', icon: 'FileText' },

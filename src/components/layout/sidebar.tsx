@@ -13,6 +13,7 @@ import {
   Calculator,
   Database,
   Briefcase,
+  UserCog,
   ChevronRight,
   Menu,
 } from 'lucide-react';
@@ -40,6 +41,7 @@ const iconMap: Record<string, React.ElementType> = {
   Calculator,
   Database,
   Briefcase,
+  UserCog,
 };
 
 function SidebarContent() {

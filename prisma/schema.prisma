@@ -104,6 +104,7 @@ model RentalContract {
   customerId            String
   ownerId               String
   brokerId              String?
+  agentId               String?
   contractDate          DateTime?
   startDate             DateTime?
   endDate               DateTime?
@@ -116,6 +117,9 @@ model RentalContract {
   commissionRate        Float?
   commissionAmount      Float?
   commissionCurrency    String   @default("SYP")
+  agentCommissionRate   Float?
+  agentCommissionAmount Float?
+  agentCommissionCurrency String @default("SYP")
   notes                 String?
   status                String   @default("active")
   createdAt             DateTime @default(now())
@@ -126,6 +130,7 @@ model RentalContract {
   customer        Customer   @relation(fields: [customerId], references: [id])
   owner           Owner      @relation(fields: [ownerId], references: [id])
   broker          Broker?    @relation(fields: [brokerId], references: [id])
+  agent           Agent?     @relation(fields: [agentId], references: [id])
   payments        Payment[]
 }
 
@@ -195,6 +200,24 @@ model Media {
   property    Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   carId       String?
   car         Car?      @relation(fields: [carId], references: [id], onDelete: Cascade)
+}
+
+// المندوب - Agent (in-house representative)
+model Agent {
+  id                      String   @id @default(cuid())
+  name                    String
+  phone                   String
+  phone2                  String?
+  email                   String?
+  address                 String?
+  idNumber                String?
+  notes                   String?
+  defaultCommissionRate   Float    @default(2.5)
+  status                  String   @default("active")
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  contracts               RentalContract[]
 }
 
 // النسخ الاحتياطي - Backup Schedule

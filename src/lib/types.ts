@@ -25,6 +25,8 @@ export type BackupFrequency = 'daily' | 'weekly' | 'monthly';
 
 export type BrokerStatus = 'active' | 'inactive';
 
+export type AgentStatus = 'active' | 'inactive';
+
 export type ProcessType = 'sell' | 'rent';
 
 export type CommissionStatus = 'pending' | 'paid' | 'cancelled';
@@ -112,6 +114,24 @@ export interface Customer {
   contracts?: RentalContract[];
 }
 
+export interface Agent {
+  id: string;
+  name: string;
+  phone: string;
+  phone2?: string;
+  email?: string;
+  address?: string;
+  idNumber?: string;
+  notes?: string;
+  defaultCommissionRate: number;
+  status: AgentStatus;
+  createdAt: string;
+  updatedAt: string;
+  _count?: {
+    contracts: number;
+  };
+}
+
 export interface RentalContract {
   id: string;
   contractNumber: string;
@@ -121,6 +141,7 @@ export interface RentalContract {
   customerId: string;
   ownerId: string;
   brokerId?: string;
+  agentId?: string;
   contractDate?: string;
   startDate?: string;
   endDate?: string;
@@ -133,6 +154,9 @@ export interface RentalContract {
   commissionRate?: number;
   commissionAmount?: number;
   commissionCurrency?: string;
+  agentCommissionRate?: number;
+  agentCommissionAmount?: number;
+  agentCommissionCurrency?: string;
   notes?: string;
   status: ContractStatus;
   createdAt: string;
@@ -142,6 +166,7 @@ export interface RentalContract {
   customer?: Customer;
   owner?: Owner;
   broker?: Broker;
+  agent?: Agent;
   payments?: Payment[];
 }
 
