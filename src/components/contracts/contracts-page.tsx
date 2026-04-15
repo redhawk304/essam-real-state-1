@@ -281,7 +281,7 @@ export default function ContractsPage() {
   // Inline broker creation
   const handleCreateBroker = async () => {
     if (!newBroker.name.trim() || !newBroker.phone.trim()) {
-      toast.error('يرجى إدخال اسم الوكيل ورقم الهاتف');
+      toast.error('يرجى إدخال اسم الوسيط ورقم الهاتف');
       return;
     }
     try {
@@ -305,13 +305,13 @@ export default function ContractsPage() {
         }
         setShowNewBroker(false);
         setNewBroker({ name: '', phone: '', defaultCommissionRate: '' });
-        toast.success('تم إضافة الوكيل بنجاح');
+        toast.success('تم إضافة الوسيط بنجاح');
       } else {
         const err = await res.json();
-        toast.error(err.error || 'فشل في إضافة الوكيل');
+        toast.error(err.error || 'فشل في إضافة الوسيط');
       }
     } catch {
-      toast.error('فشل في إضافة الوكيل');
+      toast.error('فشل في إضافة الوسيط');
     } finally {
       setCreatingBroker(false);
     }
@@ -561,7 +561,7 @@ export default function ContractsPage() {
                 <div className="relative flex-1">
                   <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                   <Input
-                    placeholder="بحث برقم العقد، العميل، المالك، الوكيل..."
+                    placeholder="بحث برقم العقد، العميل، المالك، الوسيط..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pr-10"
@@ -683,7 +683,7 @@ export default function ContractsPage() {
                             {contract.broker && (
                               <div className="flex items-center gap-1 text-muted-foreground">
                                 <Briefcase className="size-3" />
-                                <span>الوكيل: {contract.broker.name}</span>
+                                <span>الوسيط: {contract.broker.name}</span>
                               </div>
                             )}
                             {contract.agent && (
@@ -889,7 +889,7 @@ export default function ContractsPage() {
                   {/* Broker with inline creation */}
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
-                      <Label className="flex-shrink-0">الوكيل</Label>
+                      <Label className="flex-shrink-0">الوسيط</Label>
                       <span className="text-xs text-muted-foreground">(اختياري)</span>
                     </div>
                     {!showNewBroker ? (
@@ -902,7 +902,7 @@ export default function ContractsPage() {
                           }
                         }}>
                           <SelectTrigger className="w-full">
-                            <SelectValue placeholder="اختر الوكيل" />
+                            <SelectValue placeholder="اختر الوسيط" />
                           </SelectTrigger>
                           <SelectContent>
                             {brokers.filter((b) => b.status === 'active').map((b) => (
@@ -918,13 +918,13 @@ export default function ContractsPage() {
                           onClick={() => setShowNewBroker(true)}
                         >
                           <Plus className="size-3" />
-                          وكيل جديد
+                          وسيط جديد
                         </Button>
                       </div>
                     ) : (
                       <div className="flex flex-col gap-2 p-3 rounded-lg border bg-accent/30">
                         <div className="flex items-center justify-between">
-                          <span className="text-sm font-medium">إضافة وكيل جديد</span>
+                          <span className="text-sm font-medium">إضافة وسيط جديد</span>
                           <Button
                             type="button"
                             variant="ghost"
@@ -937,7 +937,7 @@ export default function ContractsPage() {
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                           <Input
-                            placeholder="اسم الوكيل"
+                            placeholder="اسم الوسيط"
                             value={newBroker.name}
                             onChange={(e) => setNewBroker({ ...newBroker, name: e.target.value })}
                           />
@@ -1417,7 +1417,7 @@ export default function ContractsPage() {
                     </div>
                     {selectedContract.broker && (
                       <div className="flex justify-between">
-                        <span className="text-sm text-muted-foreground">الوكيل</span>
+                        <span className="text-sm text-muted-foreground">الوسيط</span>
                         <span className="text-sm flex items-center gap-1">
                           <Briefcase className="size-3.5 text-primary" />
                           {selectedContract.broker.name}
