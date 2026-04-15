@@ -8,6 +8,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import DashboardPage from '@/components/dashboard/dashboard-page';
 import PropertiesPage from '@/components/properties/properties-page';
 import CarsPage from '@/components/cars/cars-page';
+import BrokersPage from '@/components/brokers/brokers-page';
 import OwnersPage from '@/components/owners/owners-page';
 import CustomersPage from '@/components/customers/customers-page';
 import ContractsPage from '@/components/contracts/contracts-page';
@@ -19,6 +20,7 @@ const pageComponents: Record<string, React.ComponentType> = {
   dashboard: DashboardPage,
   properties: PropertiesPage,
   cars: CarsPage,
+  brokers: BrokersPage,
   owners: OwnersPage,
   customers: CustomersPage,
   contracts: ContractsPage,

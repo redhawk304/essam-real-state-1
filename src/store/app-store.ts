@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type PageId = 'dashboard' | 'properties' | 'cars' | 'owners' | 'customers' | 'contracts' | 'payments' | 'accounting' | 'backup';
+export type PageId = 'dashboard' | 'properties' | 'cars' | 'brokers' | 'owners' | 'customers' | 'contracts' | 'payments' | 'accounting' | 'backup';
 
 interface AppState {
   activePage: PageId;

@@ -199,3 +199,43 @@ model BackupSchedule {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
+
+// الوسيط - Broker
+model Broker {
+  id                     String   @id @default(cuid())
+  name                   String
+  phone                  String
+  phone2                 String?
+  email                  String?
+  address                String?
+  idNumber               String?
+  notes                  String?
+  defaultCommissionRate  Float    @default(2.5)
+  status                 String   @default("active")
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  commissions            Commission[]
+}
+
+// العمولة - Commission
+model Commission {
+  id               String    @id @default(cuid())
+  brokerId         String
+  entityType       String    // property, car
+  entityId         String
+  customerId       String?
+  ownerId          String?
+  processType      String    // sell, rent
+  totalAmount      Float
+  commissionRate   Float
+  commissionAmount Float
+  currency         String    @default("SYP")
+  status           String    @default("pending")
+  date             DateTime  @default(now())
+  notes            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  broker           Broker    @relation(fields: [brokerId], references: [id], onDelete: Cascade)
+}

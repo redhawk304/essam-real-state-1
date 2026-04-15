@@ -12,6 +12,7 @@ import {
   CreditCard,
   Calculator,
   Database,
+  Briefcase,
   ChevronRight,
   Menu,
 } from 'lucide-react';
@@ -38,6 +39,7 @@ const iconMap: Record<string, React.ElementType> = {
   CreditCard,
   Calculator,
   Database,
+  Briefcase,
 };
 
 function SidebarContent() {

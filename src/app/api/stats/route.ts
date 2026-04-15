@@ -10,6 +10,7 @@ export async function GET() {
       totalCars,
       totalOwners,
       totalCustomers,
+      totalBrokers,
       activeContracts,
       pendingPayments,
       overduePayments,
@@ -21,12 +22,16 @@ export async function GET() {
       incomeUSD,
       expenseSYP,
       expenseUSD,
+      commissionsSYP,
+      commissionsUSD,
+      pendingCommissions,
     ] = await Promise.all([
       // Counts
       db.property.count(),
       db.car.count(),
       db.owner.count(),
       db.customer.count(),
+      db.broker.count(),
       db.rentalContract.count({ where: { status: 'active' } }),
       db.payment.count({ where: { status: 'pending' } }),
       db.payment.count({ where: { status: 'overdue' } }),
@@ -51,6 +56,16 @@ export async function GET() {
         where: { type: 'expense', currency: 'USD' },
         _sum: { amount: true },
       }),
+      // Broker commissions
+      db.commission.aggregate({
+        where: { currency: 'SYP' },
+        _sum: { commissionAmount: true },
+      }),
+      db.commission.aggregate({
+        where: { currency: 'USD' },
+        _sum: { commissionAmount: true },
+      }),
+      db.commission.count({ where: { status: 'pending' } }),
     ]);
 
     // Recent activity
@@ -90,6 +105,7 @@ export async function GET() {
       totalCars,
       totalOwners,
       totalCustomers,
+      totalBrokers,
       activeContracts,
       pendingPayments,
       overduePayments,
@@ -101,8 +117,11 @@ export async function GET() {
       totalIncomeUSD: incomeUSD._sum.amount || 0,
       totalExpenseSYP: expenseSYP._sum.amount || 0,
       totalExpenseUSD: expenseUSD._sum.amount || 0,
+      totalCommissionsSYP: commissionsSYP._sum.commissionAmount || 0,
+      totalCommissionsUSD: commissionsUSD._sum.commissionAmount || 0,
       paidThisMonth: paidThisMonth._sum.amount || 0,
       pendingThisMonth,
+      pendingBrokerCommissions: pendingCommissions,
       recentContracts,
     };
 

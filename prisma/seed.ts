@@ -814,6 +814,7 @@ async function seed() {
   // Clear existing data (in order of dependencies)
   console.log('🗑️  Clearing existing data...');
   await db.payment.deleteMany();
+  await db.commission.deleteMany();
   await db.rentalContract.deleteMany();
   await db.transaction.deleteMany();
   await db.media.deleteMany();
@@ -821,6 +822,7 @@ async function seed() {
   await db.car.deleteMany();
   await db.property.deleteMany();
   await db.customer.deleteMany();
+  await db.broker.deleteMany();
   await db.owner.deleteMany();
   await db.backupSchedule.deleteMany();
 
@@ -1206,7 +1208,61 @@ async function seed() {
   }
   console.log(`  ✅ Created ${transactions.length} transactions`);
 
-  // ============== 7. SEED BACKUP SCHEDULES ==============
+  // ============== 7. SEED BROKERS ==============
+  console.log('\n🤝 Seeding brokers...');
+  const brokersData = [
+    { name: 'سامي حسن الجبوري', phone: '0977889900', phone2: '0118899900', email: 'sami.jabouri@email.com', address: 'دمشق، المالكي', idNumber: 'BRK001', notes: 'وسيط عقاري مخضرم في دمشق', defaultCommissionRate: 2.5, status: 'active' },
+    { name: 'منى راشد القاسم', phone: '0966554433', phone2: null, email: 'mona.qasim@email.com', address: 'حلب، الشيخ نجار', idNumber: 'BRK002', notes: 'وسيطة متخصصة في السيارات', defaultCommissionRate: 3.0, status: 'active' },
+    { name: 'زياد فادي الحمصي', phone: '0944332211', phone2: '0113322111', email: 'ziad.homsy@email.com', address: 'حمص، الوعر', idNumber: 'BRK003', notes: 'وسيط في مجال الأراضي والعقارات الزراعية', defaultCommissionRate: 2.0, status: 'active' },
+    { name: 'رانيا عادل دحدل', phone: '0933221100', phone2: null, email: 'ranya.dadcl@email.com', address: 'اللاذقية، وسط المدينة', idNumber: 'BRK004', notes: 'وسيطة عقارات في اللاذقية وطرطوس', defaultCommissionRate: 2.5, status: 'inactive' },
+  ];
+  const createdBrokers = [];
+  for (const b of brokersData) {
+    const broker = await db.broker.create({
+      data: { name: b.name, phone: b.phone, phone2: b.phone2, email: b.email, address: b.address, idNumber: b.idNumber, notes: b.notes, defaultCommissionRate: b.defaultCommissionRate, status: b.status },
+    });
+    createdBrokers.push(broker);
+    console.log(`  ✅ Broker: ${broker.name}`);
+  }
+
+  // ============== 8. SEED COMMISSIONS ==============
+  console.log('\n💵 Seeding commissions...');
+  const commissionsData = [
+    { brokerIdx: 0, entityType: 'property', entityTitle: 'مكتب تجاري في المالكي', processType: 'rent', totalAmount: 3000000, currency: 'SYP', rate: 2.5, status: 'paid', customerIdx: 0, ownerIdx: 4, date: new Date('2024-01-15') },
+    { brokerIdx: 0, entityType: 'property', entityTitle: 'شقة في برزة', processType: 'rent', totalAmount: 2100000, currency: 'SYP', rate: 2.5, status: 'paid', customerIdx: 5, ownerIdx: 3, date: new Date('2024-02-20') },
+    { brokerIdx: 0, entityType: 'car', entityTitle: 'هيونداي إلنترا 2023', processType: 'rent', totalAmount: 2400, currency: 'USD', rate: 3.0, status: 'paid', customerIdx: 2, ownerIdx: 4, date: new Date('2024-06-01') },
+    { brokerIdx: 1, entityType: 'car', entityTitle: 'بي إم دبليو الفئة الخامسة', processType: 'sell', totalAmount: 50000, currency: 'USD', rate: 3.0, status: 'paid', customerIdx: 4, ownerIdx: 0, date: new Date('2024-02-10') },
+    { brokerIdx: 1, entityType: 'car', entityTitle: 'تويوتا راف فور 2023', processType: 'sell', totalAmount: 40000, currency: 'USD', rate: 3.0, status: 'pending', customerIdx: 6, ownerIdx: 1, date: new Date('2024-05-15') },
+    { brokerIdx: 1, entityType: 'property', entityTitle: 'شقة في حي السليمانية', processType: 'rent', totalAmount: 840000, currency: 'SYP', rate: 3.0, status: 'paid', customerIdx: 3, ownerIdx: 1, date: new Date('2024-03-10') },
+    { brokerIdx: 2, entityType: 'property', entityTitle: 'أرض زراعية في ريف دمشق', processType: 'sell', totalAmount: 150000, currency: 'USD', rate: 2.0, status: 'pending', customerIdx: 7, ownerIdx: 0, date: new Date('2024-04-20') },
+    { brokerIdx: 2, entityType: 'property', entityTitle: 'محل تجاري في حلب', processType: 'rent', totalAmount: 420000, currency: 'SYP', rate: 2.0, status: 'paid', customerIdx: 8, ownerIdx: 2, date: new Date('2024-01-25') },
+    { brokerIdx: 2, entityType: 'property', entityTitle: 'مكتب تجاري في حلب', processType: 'sell', totalAmount: 400000, currency: 'SYP', rate: 2.0, status: 'cancelled', customerIdx: 3, ownerIdx: 1, date: new Date('2024-04-15') },
+    { brokerIdx: 3, entityType: 'property', entityTitle: 'شقة في اللاذقية', processType: 'rent', totalAmount: 600000, currency: 'SYP', rate: 2.5, status: 'paid', customerIdx: 9, ownerIdx: 4, date: new Date('2024-03-01') },
+    { brokerIdx: 0, entityType: 'car', entityTitle: 'تويوتا كامري 2023', processType: 'sell', totalAmount: 35000, currency: 'USD', rate: 2.5, status: 'pending', customerIdx: 1, ownerIdx: 2, date: new Date('2024-06-10') },
+    { brokerIdx: 0, entityType: 'property', entityTitle: 'منزل عربي تقليدي', processType: 'sell', totalAmount: 200000, currency: 'USD', rate: 2.5, status: 'pending', customerIdx: 5, ownerIdx: 0, date: new Date('2024-07-01') },
+  ];
+  for (const c of commissionsData) {
+    await db.commission.create({
+      data: {
+        brokerId: createdBrokers[c.brokerIdx].id,
+        entityType: c.entityType,
+        entityId: `seed_${c.entityTitle}`,
+        customerId: createdCustomers[c.customerIdx]?.id,
+        ownerId: createdOwners[c.ownerIdx]?.id,
+        processType: c.processType,
+        totalAmount: c.totalAmount,
+        commissionRate: c.rate,
+        commissionAmount: Math.round(c.totalAmount * c.rate / 100),
+        currency: c.currency,
+        status: c.status,
+        date: c.date,
+        notes: `عمولة ${c.processType === 'sell' ? 'بيع' : 'إيجار'} ${c.entityTitle}`,
+      },
+    });
+  }
+  console.log(`  ✅ Created ${commissionsData.length} commissions`);
+
+  // ============== 9. SEED BACKUP SCHEDULES ==============
   console.log('\n💾 Seeding backup schedules...');
   await db.backupSchedule.createMany({
     data: [
@@ -1244,6 +1300,7 @@ async function seed() {
   console.log(`  👥 Customers: ${createdCustomers.length}`);
   console.log(`  🏢 Properties: ${createdProperties.length}`);
   console.log(`  🚗 Cars: ${createdCars.length}`);
+  console.log(`  🤝 Brokers: ${createdBrokers.length}`);
   console.log(`  📄 Contracts: ${contracts.length}`);
 
   const totalPayments = await db.payment.count();
@@ -1252,9 +1309,11 @@ async function seed() {
   const overduePayments = await db.payment.count({ where: { status: 'overdue' } });
   const totalMedia = await db.media.count();
   const totalDocuments = await db.document.count();
+  const totalCommissions = await db.commission.count();
 
   console.log(`  💳 Payments: ${totalPayments} (paid: ${paidPayments}, pending: ${pendingPayments}, overdue: ${overduePayments})`);
   console.log(`  💰 Transactions: ${transactions.length}`);
+  console.log(`  💵 Commissions: ${totalCommissions}`);
   console.log(`  🖼️  Media: ${totalMedia}`);
   console.log(`  📋 Documents: ${totalDocuments}`);
   console.log(`  💾 Backup Schedules: 3`);

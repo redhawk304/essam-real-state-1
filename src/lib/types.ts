@@ -23,6 +23,12 @@ export type DocumentEntityType = 'owner' | 'property' | 'car' | 'contract';
 
 export type BackupFrequency = 'daily' | 'weekly' | 'monthly';
 
+export type BrokerStatus = 'active' | 'inactive';
+
+export type ProcessType = 'sell' | 'rent';
+
+export type CommissionStatus = 'pending' | 'paid' | 'cancelled';
+
 export interface CurrencyAmount {
   amount: number;
   currency: Currency;
@@ -192,20 +198,81 @@ export interface BackupSchedule {
   updatedAt: string;
 }
 
+export interface Broker {
+  id: string;
+  name: string;
+  phone: string;
+  phone2?: string;
+  email?: string;
+  address?: string;
+  idNumber?: string;
+  notes?: string;
+  defaultCommissionRate: number;
+  status: BrokerStatus;
+  createdAt: string;
+  updatedAt: string;
+  commissions?: Commission[];
+  _count?: {
+    commissions: number;
+  };
+}
+
+export interface Commission {
+  id: string;
+  brokerId: string;
+  entityType: 'property' | 'car';
+  entityId: string;
+  customerId?: string;
+  ownerId?: string;
+  processType: ProcessType;
+  totalAmount: number;
+  commissionRate: number;
+  commissionAmount: number;
+  currency: Currency;
+  status: CommissionStatus;
+  date: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  broker?: Broker;
+  customer?: Customer;
+  owner?: Owner;
+}
+
+export interface BrokerAnalytics {
+  brokerId: string;
+  brokerName: string;
+  totalCommissions: number;
+  totalCommissionAmountSYP: number;
+  totalCommissionAmountUSD: number;
+  pendingCommissions: number;
+  paidCommissions: number;
+  cancelledCommissions: number;
+  sellCount: number;
+  rentCount: number;
+  propertyCount: number;
+  carCount: number;
+  averageRate: number;
+}
+
 export interface DashboardStats {
   totalProperties: number;
   totalCars: number;
   totalOwners: number;
   totalCustomers: number;
+  totalBrokers: number;
   activeContracts: number;
   pendingPayments: number;
   totalIncomeSYP: number;
   totalIncomeUSD: number;
   totalExpenseSYP: number;
   totalExpenseUSD: number;
+  totalCommissionsSYP: number;
+  totalCommissionsUSD: number;
   rentedProperties: number;
   soldProperties: number;
   rentedCars: number;
   soldCars: number;
   overduePayments: number;
+  pendingBrokerCommissions: number;
 }
