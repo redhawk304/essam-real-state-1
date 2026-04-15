@@ -200,16 +200,9 @@ export default function BackupPage() {
     }
   };
 
-  // ─── Save to chosen folder (File System Access API) ─────────
+  // ─── Create backup & download (works in sandbox/iframe) ─────────
 
   const handleSaveToFolder = async () => {
-    // Check if File System Access API is supported
-    if (!('showDirectoryPicker' in window)) {
-      toast.error('المتصفح لا يدعم اختيار المجلد. سيتم التحميل كملف عادي.');
-      handleDownloadLatest();
-      return;
-    }
-
     try {
       setCreatingBackup(true);
 
@@ -223,10 +216,7 @@ export default function BackupPage() {
       const backupData = await backupRes.json();
       fetchBackups();
 
-      // 2. Ask user to pick a folder
-      const dirHandle = await (window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker();
-
-      // 3. Download the file from the download endpoint
+      // 2. Download the file (browser will prompt save location)
       const downloadRes = await fetch('/api/backup/download');
       if (!downloadRes.ok) {
         toast.error('فشل في تحميل ملف النسخة الاحتياطية');
@@ -235,20 +225,19 @@ export default function BackupPage() {
       const blob = await downloadRes.blob();
       const backupName = backupData.data?.fileName || `backup-${format(new Date(), 'yyyy-MM-dd-HH-mm-ss')}.db`;
 
-      // 4. Save to the chosen folder
-      const fileHandle = await dirHandle.getFileHandle(backupName, { create: true });
-      const writable = await fileHandle.createWritable();
-      await writable.write(blob);
-      await writable.close();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = backupName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
 
-      toast.success(`تم حفظ النسخة الاحتياطية في المجلد المختاد: ${backupName}`);
-    } catch (err: unknown) {
-      if (err && typeof err === 'object' && 'name' in err && (err as { name: string }).name === 'AbortError') {
-        // User cancelled folder picker
-        return;
-      }
-      console.error('Error saving to folder:', err);
-      toast.error('فشل في حفظ النسخة الاحتياطية في المجلد');
+      toast.success(`تم تحميل النسخة الاحتياطية: ${backupName}`);
+    } catch (err) {
+      console.error('Error creating/downloading backup:', err);
+      toast.error('فشل في إنشاء وتحميل النسخة الاحتياطية');
     } finally {
       setCreatingBackup(false);
     }
@@ -394,8 +383,8 @@ export default function BackupPage() {
                 <FolderOpen className="size-5 text-emerald-600" />
               </div>
               <div>
-                <div className="font-medium text-sm">حفظ في مجلد</div>
-                <div className="text-xs text-muted-foreground">اختر موقع الحفظ</div>
+                <div className="font-medium text-sm">نسخ وتحميل</div>
+                <div className="text-xs text-muted-foreground">إنشاء نسخة وتحميلها</div>
               </div>
             </CardContent>
           </Card>
