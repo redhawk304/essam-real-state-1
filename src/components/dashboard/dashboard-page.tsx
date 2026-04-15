@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAppStore } from '@/store/app-store';
 import type { DashboardStats, RentalContract, Payment } from '@/lib/types';
+import type { PageId } from '@/store/app-store';
 import {
   CURRENCY_SYMBOLS,
   CONTRACT_STATUS_LABELS,
@@ -85,13 +86,21 @@ export default function DashboardPage() {
     return `${amount.toLocaleString()} ${CURRENCY_SYMBOLS[currency] || currency}`;
   };
 
-  const statCards = [
+  const statCards: {
+    title: string;
+    value: number;
+    icon: React.ElementType;
+    color: string;
+    bg: string;
+    page: PageId;
+  }[] = [
     {
       title: 'إجمالي العقارات',
       value: stats?.totalProperties ?? 0,
       icon: Building2,
       color: 'text-emerald-600',
       bg: 'bg-emerald-50',
+      page: 'properties',
     },
     {
       title: 'إجمالي السيارات',
@@ -99,6 +108,7 @@ export default function DashboardPage() {
       icon: Car,
       color: 'text-sky-600',
       bg: 'bg-sky-50',
+      page: 'cars',
     },
     {
       title: 'الملاك',
@@ -106,6 +116,7 @@ export default function DashboardPage() {
       icon: UserCheck,
       color: 'text-violet-600',
       bg: 'bg-violet-50',
+      page: 'owners',
     },
     {
       title: 'العملاء',
@@ -113,6 +124,7 @@ export default function DashboardPage() {
       icon: Users,
       color: 'text-amber-600',
       bg: 'bg-amber-50',
+      page: 'customers',
     },
     {
       title: 'العقود النشطة',
@@ -120,6 +132,7 @@ export default function DashboardPage() {
       icon: FileText,
       color: 'text-teal-600',
       bg: 'bg-teal-50',
+      page: 'contracts',
     },
     {
       title: 'المدفوعات المعلقة',
@@ -127,6 +140,7 @@ export default function DashboardPage() {
       icon: CreditCard,
       color: 'text-rose-600',
       bg: 'bg-rose-50',
+      page: 'payments',
     },
   ];
 
@@ -165,7 +179,10 @@ export default function DashboardPage() {
             initial="hidden"
             animate="visible"
           >
-            <Card className="hover:shadow-md transition-shadow cursor-pointer">
+            <Card
+              className="hover:shadow-md transition-shadow cursor-pointer"
+              onClick={() => setActivePage(card.page)}
+            >
               <CardContent className="p-4">
                 <div className="flex items-center justify-between mb-3">
                   <div className={`p-2 rounded-lg ${card.bg}`}>
