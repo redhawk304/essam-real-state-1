@@ -169,3 +169,30 @@ Stage Summary:
 - Sidebar style (dark/light) toggles all relevant sidebar CSS variables
 - Theme is applied on app load from saved database settings
 
+---
+Task ID: 4
+Agent: Main
+Task: Fix and enhance Backup system - folder picker, file list, restore
+
+Work Log:
+- Diagnosed issues: `/api/backup/manual` and `/api/backup/download` endpoints didn't exist (frontend was calling 404s)
+- Created 4 new API endpoints:
+  - `POST /api/backup/manual` — creates timestamped backup of custom.db, keeps last 15
+  - `GET /api/backup/list` — lists all backup files with fileName, fileSize, createdAt
+  - `GET /api/backup/download` — returns latest backup as downloadable SQLite file
+  - `POST /api/backup/restore` — restores from a specific backup file, auto-creates pre-restore backup
+- Completely rewrote `backup-page.tsx` with:
+  - 4 quick action cards: manual backup, save to folder (File System Access API), download latest, new schedule
+  - "حفظ في مجلد" uses `window.showDirectoryPicker()` to let user choose local folder, creates backup then saves directly to chosen location (falls back to regular download on unsupported browsers like Firefox)
+  - Backup files list showing all stored backups with file size, date, download button, restore button
+  - Restore confirmation dialog with warning about data replacement
+  - Automatic pre-restore backup before any restore operation
+  - Auto page reload after successful restore
+- All 4 APIs tested and verified working
+
+Stage Summary:
+- Manual backup creates timestamped .db file in public/uploads/backups/
+- Folder picker uses File System Access API (Chrome/Edge) for direct save
+- Backup list shows all files with size and date
+- Restore with confirmation dialog and automatic pre-restore backup
+- Download any individual backup file or latest one
