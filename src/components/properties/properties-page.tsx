@@ -47,6 +47,8 @@ import {
 import type { Property, Owner, ItemStatus, PropertyType, Currency } from '@/lib/types';
 import { MediaUploader, type MediaUploaderHandle } from '@/components/shared/media-uploader';
 import { DocumentUploader, type DocumentUploaderHandle } from '@/components/shared/document-uploader';
+import { MediaManager } from '@/components/shared/media-manager';
+import { DocumentManager } from '@/components/shared/document-manager';
 import { MapPicker } from '@/components/shared/map-picker';
 import { MapView } from '@/components/shared/map-view';
 import { toast } from 'sonner';
@@ -835,41 +837,65 @@ export default function PropertiesPage() {
               </CardContent>
             </Card>
 
-            {/* Media Upload Section */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <ImageIcon className="size-5" />
-                  الصور والفيديو
-                  {!editingProperty && (
+            {/* Media Section */}
+            {editingProperty ? (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <ImageIcon className="size-5" />
+                    إدارة الصور والفيديو
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <MediaManager entityType="property" entityId={editingProperty.id} />
+                </CardContent>
+              </Card>
+            ) : (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <ImageIcon className="size-5" />
+                    الصور والفيديو
                     <span className="text-xs font-normal text-muted-foreground">
                       (سيتم رفعها بعد الحفظ)
                     </span>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <MediaUploader ref={mediaUploaderRef} entityType="property" entityId={editingProperty?.id} />
-              </CardContent>
-            </Card>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <MediaUploader ref={mediaUploaderRef} entityType="property" />
+                </CardContent>
+              </Card>
+            )}
 
-            {/* Documents Upload Section */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="size-5" />
-                  الوثائق
-                  {!editingProperty && (
+            {/* Documents Section */}
+            {editingProperty ? (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <FileText className="size-5" />
+                    إدارة الوثائق
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <DocumentManager entityType="property" entityId={editingProperty.id} />
+                </CardContent>
+              </Card>
+            ) : (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <FileText className="size-5" />
+                    الوثائق
                     <span className="text-xs font-normal text-muted-foreground">
                       (سيتم رفعها بعد الحفظ)
                     </span>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <DocumentUploader ref={docUploaderRef} entityType="property" entityId={editingProperty?.id} />
-              </CardContent>
-            </Card>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <DocumentUploader ref={docUploaderRef} entityType="property" />
+                </CardContent>
+              </Card>
+            )}
 
             {/* Action Buttons */}
             <div className="flex gap-3">
@@ -1180,6 +1206,19 @@ export default function PropertiesPage() {
                     </Button>
                   ))}
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Documents Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="size-5" />
+                  وثائق العقار
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <DocumentManager entityType="property" entityId={selectedProperty.id} />
               </CardContent>
             </Card>
           </motion.div>

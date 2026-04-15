@@ -73,6 +73,14 @@ export async function POST(request: NextRequest) {
 
     // Create document record in database
     const webPath = `/uploads/documents/${folderName}/${uniqueName}`;
+
+    // Get the current max sortOrder for this entity
+    const maxOrderResult = await db.document.aggregate({
+      where: { entityType: parsed.data.entityType, entityId: parsed.data.entityId },
+      _max: { sortOrder: true },
+    });
+    const nextOrder = (maxOrderResult._max.sortOrder ?? -1) + 1;
+
     const document = await db.document.create({
       data: {
         entityType: parsed.data.entityType,
@@ -81,6 +89,7 @@ export async function POST(request: NextRequest) {
         filePath: webPath,
         fileType,
         fileSize: file.size,
+        sortOrder: nextOrder,
         ...(parsed.data.entityType === 'owner' && { ownerId: parsed.data.entityId }),
         ...(parsed.data.entityType === 'property' && { propertyId: parsed.data.entityId }),
         ...(parsed.data.entityType === 'car' && { carId: parsed.data.entityId }),

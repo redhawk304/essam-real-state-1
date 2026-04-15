@@ -45,6 +45,8 @@ import {
 import type { Car as CarType, Owner, ItemStatus, FuelType, TransmissionType, Currency } from '@/lib/types';
 import { MediaUploader, type MediaUploaderHandle } from '@/components/shared/media-uploader';
 import { DocumentUploader, type DocumentUploaderHandle } from '@/components/shared/document-uploader';
+import { MediaManager } from '@/components/shared/media-manager';
+import { DocumentManager } from '@/components/shared/document-manager';
 import { toast } from 'sonner';
 
 const PLACEHOLDER_IMG = '/placeholder-car.svg';
@@ -726,41 +728,65 @@ export default function CarsPage() {
           </CardContent>
         </Card>
 
-        {/* Media Upload Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <ImageIcon className="size-5" />
-              الصور والفيديو
-              {!editingCar && (
+        {/* Media Section */}
+        {editingCar ? (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ImageIcon className="size-5" />
+                إدارة الصور والفيديو
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <MediaManager entityType="car" entityId={editingCar.id} />
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ImageIcon className="size-5" />
+                الصور والفيديو
                 <span className="text-xs font-normal text-muted-foreground">
                   (سيتم رفعها بعد الحفظ)
                 </span>
-              )}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <MediaUploader ref={mediaUploaderRef} entityType="car" entityId={editingCar?.id} />
-          </CardContent>
-        </Card>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <MediaUploader ref={mediaUploaderRef} entityType="car" />
+            </CardContent>
+          </Card>
+        )}
 
-        {/* Document Upload Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <FileText className="size-5" />
-              الوثائق
-              {!editingCar && (
+        {/* Documents Section */}
+        {editingCar ? (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="size-5" />
+                إدارة الوثائق
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <DocumentManager entityType="car" entityId={editingCar.id} />
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="size-5" />
+                الوثائق
                 <span className="text-xs font-normal text-muted-foreground">
                   (سيتم رفعها بعد الحفظ)
                 </span>
-              )}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <DocumentUploader ref={docUploaderRef} entityType="car" entityId={editingCar?.id} />
-          </CardContent>
-        </Card>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <DocumentUploader ref={docUploaderRef} entityType="car" />
+            </CardContent>
+          </Card>
+        )}
 
         {/* Action Buttons */}
         <div className="flex gap-3">
@@ -978,6 +1004,19 @@ export default function CarsPage() {
                 </Button>
               ))}
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Documents Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="size-5" />
+              وثائق السيارة
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DocumentManager entityType="car" entityId={selectedCar.id} />
           </CardContent>
         </Card>
 

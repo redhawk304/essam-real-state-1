@@ -74,6 +74,15 @@ export async function POST(request: NextRequest) {
 
     // Create media record in database
     const webPath = `/uploads/${folderName}/${uniqueName}`;
+
+    // Get the current max sortOrder for this entity
+    const maxOrderResult = await db.media.aggregate({
+      where: { entityType: parsed.data.entityType, entityId: parsed.data.entityId },
+      _max: { sortOrder: true },
+    });
+    const nextOrder = (maxOrderResult._max.sortOrder ?? -1) + 1;
+
+    // Create media record in database
     const media = await db.media.create({
       data: {
         entityType: parsed.data.entityType,
@@ -82,6 +91,7 @@ export async function POST(request: NextRequest) {
         filePath: webPath,
         fileType,
         fileSize: file.size,
+        sortOrder: nextOrder,
         ...(parsed.data.entityType === 'property' && { propertyId: parsed.data.entityId }),
         ...(parsed.data.entityType === 'car' && { carId: parsed.data.entityId }),
       },

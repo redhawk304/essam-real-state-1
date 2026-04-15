@@ -160,6 +160,7 @@ model Document {
   filePath    String
   fileType    String
   fileSize    Int?
+  sortOrder   Int      @default(0)
   createdAt   DateTime @default(now())
 
   ownerId     String?
@@ -179,6 +180,7 @@ model Media {
   filePath    String
   fileType    String   // image, video
   fileSize    Int?
+  sortOrder   Int      @default(0)
   createdAt   DateTime @default(now())
 
   propertyId  String?

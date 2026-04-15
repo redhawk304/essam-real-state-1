@@ -172,6 +172,7 @@ export interface Document {
   filePath: string;
   fileType: string;
   fileSize?: number;
+  sortOrder: number;
   createdAt: string;
 }
 
@@ -183,6 +184,7 @@ export interface Media {
   filePath: string;
   fileType: MediaType;
   fileSize?: number;
+  sortOrder: number;
   createdAt: string;
 }
 

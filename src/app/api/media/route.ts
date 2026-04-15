@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
 
     const media = await db.media.findMany({
       where: Object.keys(where).length > 0 ? where : undefined,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
     });
 
     return NextResponse.json({ data: media });

@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
 
     const documents = await db.document.findMany({
       where: Object.keys(where).length > 0 ? where : undefined,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
     });
 
     return NextResponse.json({ data: documents });

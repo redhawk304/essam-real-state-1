@@ -233,3 +233,31 @@ Stage Summary:
 - Property and car cards in list view now show interactive media carousel with navigation
 - Video slides properly show Film icon overlay and video element
 - Document upload system fully functional with real file upload to server
+---
+Task ID: 1
+Agent: Main Agent
+Task: Add media/document management capabilities to edit forms and detail views
+
+Work Log:
+- Added sortOrder field to Media and Document Prisma models
+- Created PUT /api/media/reorder endpoint for batch reordering
+- Enhanced PUT /api/media/[id] to support file replacement (with disk cleanup)
+- Enhanced DELETE /api/media/[id] to delete files from disk
+- Created PUT /api/documents/[id] to support file replacement (with disk cleanup)  
+- Enhanced DELETE /api/documents/[id] to delete files from disk
+- Updated upload endpoints to auto-assign sortOrder
+- Created MediaManager component with: existing media grid, reorder (up/down), delete, replace, add new
+- Created DocumentManager component with: existing docs list, view/download, delete, replace, add new
+- Updated properties form: conditional MediaManager when editing, MediaUploader when creating
+- Updated properties detail view: added Documents section at bottom
+- Updated cars form: conditional MediaManager when editing, MediaUploader when creating
+- Updated cars detail view: added Documents section at bottom
+- Renamed order to sortOrder to fix Prisma reserved keyword conflict
+
+Stage Summary:
+- Full media management in edit forms: view, delete, reorder, replace, add new
+- Full document management in edit forms: view, download, delete, replace, add new
+- Documents section visible in detail views for properties and cars
+- All API endpoints for media and document CRUD operations working
+- Zero lint errors, dev server running successfully
+
