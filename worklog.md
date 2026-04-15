@@ -122,3 +122,30 @@ Stage Summary:
 - All list/detail views display the flat commission amount when set
 - No lint errors introduced
 
+---
+Task ID: 2
+Agent: Main
+Task: Enhance agent detail view - show contracts with full commission info + clickable navigation
+
+Work Log:
+- Added navigationTarget listener in contracts page (useEffect after openDetailView) to handle incoming cross-page navigation and open specific contract detail
+- Imported useAppStore in contracts page
+- Added useAppStore and navigateToDetail in agents page
+- Added handleContractClick function using navigateToDetail({ page: "contracts", detailId })
+- Completely rewrote agent detail view contracts list:
+  - Each contract is a clickable card with hover shadow effect and arrow indicator
+  - Shows contract number, type badge, status badge, customer, owner, entity title
+  - Shows formatted date (rent: start date, sell/buy: contract date) and amount
+  - Added commission details bar showing broker commission (amber) and agent commission (teal)
+  - Shows "لم يتم تحديد عمولة المندوب" if no agent commission set
+  - Added total commissions summary card at bottom (SYP + USD totals from all contracts)
+  - Mobile responsive: amount shows on small screens in commission bar
+- Added new icon imports: ArrowLeft, UserCheck, Calendar, CreditCard, Briefcase
+- Added date-fns format import with ar locale for date formatting
+
+Stage Summary:
+- Agent detail view now shows rich contract cards with full commission breakdown
+- Clicking any contract navigates to the contracts page and opens that contract detail view
+- Commission summary shows total agent earnings across all contracts (SYP + USD)
+- Cross-page navigation works via Zustand store navigationTarget
+

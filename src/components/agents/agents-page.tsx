@@ -12,11 +12,16 @@ import {
   Mail,
   MapPin,
   ArrowRight,
+  ArrowLeft,
   Loader2,
   Building2,
   Car,
   FileText,
   Users,
+  UserCheck,
+  Calendar,
+  CreditCard,
+  Briefcase,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -42,12 +47,16 @@ import {
   CONTRACT_STATUS_LABELS,
   CONTRACT_STATUS_COLORS,
 } from '@/lib/constants';
+import { useAppStore } from '@/store/app-store';
 import { toast } from 'sonner';
+import { format } from 'date-fns';
+import { ar } from 'date-fns/locale';
 
 type ViewMode = 'list' | 'form' | 'detail';
 
 export default function AgentsPage() {
   const [view, setView] = useState<ViewMode>('list');
+  const { navigateToDetail } = useAppStore();
 
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -169,6 +178,10 @@ export default function AgentsPage() {
     resetForm();
     setSelectedAgent(null);
     setAgentContracts([]);
+  };
+
+  const handleContractClick = (contractId: string) => {
+    navigateToDetail({ page: 'contracts', detailId: contractId });
   };
 
   const handleSubmit = async () => {
@@ -705,71 +718,169 @@ export default function AgentsPage() {
                   ))}
                 </div>
               ) : agentContracts.length > 0 ? (
-                <div className="space-y-2 max-h-96 overflow-y-auto">
-                  {agentContracts.map((contract) => (
-                    <div
-                      key={contract.id}
-                      className="flex items-center gap-4 p-3 rounded-lg border text-sm hover:bg-muted/50 transition-colors"
-                    >
-                      {/* Entity icon */}
-                      <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                        {contract.property ? (
-                          <Building2 className="size-4 text-primary" />
-                        ) : contract.car ? (
-                          <Car className="size-4 text-primary" />
-                        ) : (
-                          <FileText className="size-4 text-primary" />
-                        )}
-                      </div>
+                <div className="space-y-3">
+                  {agentContracts.map((contract) => {
+                    const isRent = contract.contractType === 'rent';
+                    const contractDate = isRent
+                      ? (contract.startDate
+                        ? format(new Date(contract.startDate), 'yyyy/MM/dd', { locale: ar })
+                        : '—')
+                      : (contract.contractDate
+                        ? format(new Date(contract.contractDate), 'yyyy/MM/dd', { locale: ar })
+                        : '—');
+                    const amount = isRent
+                      ? (contract.monthlyAmount != null ? contract.monthlyAmount : null)
+                      : (contract.totalPrice != null ? contract.totalPrice : null);
+                    const amountCurrency = isRent
+                      ? contract.currency
+                      : (contract.totalPriceCurrency || contract.currency);
 
-                      {/* Contract info */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-xs">{contract.contractNumber}</span>
-                          <Badge className={`${CONTRACT_TYPE_COLORS[contract.contractType]} shrink-0`}>
-                            {CONTRACT_TYPE_LABELS[contract.contractType]}
-                          </Badge>
+                    return (
+                      <div
+                        key={contract.id}
+                        className="rounded-lg border hover:shadow-md transition-all cursor-pointer group"
+                        onClick={() => handleContractClick(contract.id)}
+                      >
+                        {/* Contract header row */}
+                        <div className="flex items-center gap-3 p-3">
+                          {/* Entity icon */}
+                          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                            {contract.property ? (
+                              <Building2 className="size-5 text-primary" />
+                            ) : contract.car ? (
+                              <Car className="size-5 text-primary" />
+                            ) : (
+                              <FileText className="size-5 text-primary" />
+                            )}
+                          </div>
+
+                          {/* Contract info */}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-semibold text-sm">{contract.contractNumber}</span>
+                              <Badge className={`${CONTRACT_TYPE_COLORS[contract.contractType]} shrink-0`}>
+                                {CONTRACT_TYPE_LABELS[contract.contractType]}
+                              </Badge>
+                              <Badge className={`${CONTRACT_STATUS_COLORS[contract.status]} shrink-0`}>
+                                {CONTRACT_STATUS_LABELS[contract.status]}
+                              </Badge>
+                            </div>
+                            <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground flex-wrap">
+                              {contract.customer && (
+                                <span className="flex items-center gap-1">
+                                  <Users className="size-3" />
+                                  {contract.customer.name}
+                                </span>
+                              )}
+                              {contract.owner && (
+                                <span className="flex items-center gap-1">
+                                  <UserCheck className="size-3" />
+                                  {contract.owner.name}
+                                </span>
+                              )}
+                              {(contract.property || contract.car) && (
+                                <span className="truncate">
+                                  {contract.property?.title || contract.car?.title}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Date */}
+                          <div className="text-left shrink-0 hidden sm:block">
+                            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                              <Calendar className="size-3" />
+                              <span dir="ltr">{contractDate}</span>
+                            </div>
+                            {amount != null && (
+                              <div className="text-sm font-bold mt-1" dir="ltr">
+                                {amount.toLocaleString()} {CURRENCY_SYMBOLS[amountCurrency]}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Arrow */}
+                          <ArrowLeft className="size-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
                         </div>
-                        <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
-                          {contract.customer && (
-                            <span className="flex items-center gap-1">
-                              <Users className="size-3" />
-                              {contract.customer.name}
+
+                        {/* Commission details bar */}
+                        <div className="px-3 pb-3">
+                          <div className="flex items-center gap-4 flex-wrap text-xs bg-muted/40 rounded-md px-3 py-2">
+                            {/* Broker commission */}
+                            {contract.commissionAmount != null && contract.commissionAmount > 0 && (
+                              <div className="flex items-center gap-1.5">
+                                <Briefcase className="size-3 text-amber-600" />
+                                <span className="text-muted-foreground">عمولة الوسيط:</span>
+                                <span className="font-semibold text-amber-700" dir="ltr">
+                                  {contract.commissionRate}% = {contract.commissionAmount.toLocaleString()} {CURRENCY_SYMBOLS[contract.commissionCurrency || 'SYP']}
+                                </span>
+                              </div>
+                            )}
+
+                            {/* Agent commission */}
+                            {contract.agentCommissionAmount != null && contract.agentCommissionAmount > 0 ? (
+                              <div className="flex items-center gap-1.5">
+                                <UserCog className="size-3 text-teal-600" />
+                                <span className="text-muted-foreground">عمولتك:</span>
+                                <span className="font-semibold text-teal-700" dir="ltr">
+                                  {contract.agentCommissionRate}% = {contract.agentCommissionAmount.toLocaleString()} {CURRENCY_SYMBOLS[contract.agentCommissionCurrency || 'SYP']}
+                                </span>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1.5 text-muted-foreground/60">
+                                <UserCog className="size-3" />
+                                <span>لم يتم تحديد عمولة المندوب</span>
+                              </div>
+                            )}
+
+                            {/* Mobile amount (show on small screens) */}
+                            {amount != null && (
+                              <div className="flex items-center gap-1 sm:hidden mr-auto">
+                                <CreditCard className="size-3 text-muted-foreground" />
+                                <span className="font-semibold" dir="ltr">
+                                  {amount.toLocaleString()} {CURRENCY_SYMBOLS[amountCurrency]}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {/* Total commissions summary */}
+                  {(() => {
+                    const totalAgentSYP = agentContracts
+                      .filter((c) => c.agentCommissionAmount != null && c.agentCommissionAmount > 0 && (c.agentCommissionCurrency || 'SYP') === 'SYP')
+                      .reduce((sum, c) => sum + (c.agentCommissionAmount || 0), 0);
+                    const totalAgentUSD = agentContracts
+                      .filter((c) => c.agentCommissionAmount != null && c.agentCommissionAmount > 0 && c.agentCommissionCurrency === 'USD')
+                      .reduce((sum, c) => sum + (c.agentCommissionAmount || 0), 0);
+
+                    return (totalAgentSYP > 0 || totalAgentUSD > 0) ? (
+                      <div className="p-3 rounded-lg border bg-primary/5">
+                        <div className="flex items-center gap-2 text-sm font-semibold mb-2">
+                          <UserCog className="size-4 text-primary" />
+                          إجمالي عمولات المندوب
+                        </div>
+                        <div className="flex items-center gap-4 text-sm">
+                          {totalAgentSYP > 0 && (
+                            <span className="font-bold text-teal-700" dir="ltr">
+                              {totalAgentSYP.toLocaleString()} ل.س
                             </span>
                           )}
-                          {(contract.property || contract.car) && (
-                            <>
-                              <span>·</span>
-                              <span className="truncate">
-                                {contract.property?.title || contract.car?.title}
-                              </span>
-                            </>
+                          {totalAgentUSD > 0 && (
+                            <span className="font-bold text-teal-700" dir="ltr">
+                              {totalAgentUSD.toLocaleString()} $
+                            </span>
                           )}
+                          <span className="text-muted-foreground text-xs mr-auto">
+                            من {agentContracts.filter((c) => c.agentCommissionAmount != null && c.agentCommissionAmount > 0).length} عقد
+                          </span>
                         </div>
                       </div>
-
-                      {/* Amount & Commission */}
-                      <div className="text-left shrink-0">
-                        {(contract.totalPrice || contract.monthlyAmount) && (
-                          <div className="text-xs font-medium" dir="ltr">
-                            {(contract.totalPrice || contract.monthlyAmount)!.toLocaleString()}{' '}
-                            {CURRENCY_SYMBOLS[contract.totalPriceCurrency || contract.currency]}
-                          </div>
-                        )}
-                        {contract.agentCommissionAmount != null && contract.agentCommissionAmount > 0 && (
-                          <div className="text-xs text-muted-foreground mt-0.5" dir="ltr">
-                            عمولة {contract.agentCommissionRate}% = {contract.agentCommissionAmount.toLocaleString()}{' '}
-                            {CURRENCY_SYMBOLS[contract.agentCommissionCurrency || contract.currency]}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Status badge */}
-                      <Badge className={`${CONTRACT_STATUS_COLORS[contract.status]} shrink-0`}>
-                        {CONTRACT_STATUS_LABELS[contract.status]}
-                      </Badge>
-                    </div>
-                  ))}
+                    ) : null;
+                  })()}
                 </div>
               ) : (
                 <div className="text-center py-8">

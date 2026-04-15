@@ -64,6 +64,7 @@ import { MediaUploader } from '@/components/shared/media-uploader';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
+import { useAppStore } from '@/store/app-store';
 
 export default function ContractsPage() {
   const [view, setView] = useState<'list' | 'form' | 'detail'>('list');
@@ -380,6 +381,35 @@ export default function ContractsPage() {
     }
     setView('detail');
   };
+
+  // Handle cross-page navigation to open a specific contract detail
+  const { navigationTarget, clearNavigationTarget } = useAppStore();
+  useEffect(() => {
+    if (navigationTarget && navigationTarget.page === 'contracts' && navigationTarget.detailId) {
+      const contractId = navigationTarget.detailId;
+      // Try to find in already-loaded contracts first
+      const found = contracts.find((c) => c.id === contractId);
+      if (found) {
+        openDetailView(found);
+      } else {
+        // Fetch the contract directly
+        (async () => {
+          try {
+            const res = await fetch(`/api/contracts/${contractId}`);
+            if (res.ok) {
+              const data = await res.json();
+              const contract = data.data || data;
+              setSelectedContract(contract);
+              setView('detail');
+            }
+          } catch {
+            // fallback
+          }
+        })();
+      }
+      clearNavigationTarget();
+    }
+  }, [navigationTarget, contracts, clearNavigationTarget]);
 
   const handleSubmit = async () => {
     const isRent = formData.contractType === 'rent';
