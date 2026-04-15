@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Building2,
@@ -45,8 +45,8 @@ import {
   CURRENCY_LABELS,
 } from '@/lib/constants';
 import type { Property, Owner, ItemStatus, PropertyType, Currency } from '@/lib/types';
-import { MediaUploader } from '@/components/shared/media-uploader';
-import { DocumentUploader } from '@/components/shared/document-uploader';
+import { MediaUploader, type MediaUploaderHandle } from '@/components/shared/media-uploader';
+import { DocumentUploader, type DocumentUploaderHandle } from '@/components/shared/document-uploader';
 import { MapPicker } from '@/components/shared/map-picker';
 import { MapView } from '@/components/shared/map-view';
 import { toast } from 'sonner';
@@ -75,6 +75,10 @@ export default function PropertiesPage() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [cardSlides, setCardSlides] = useState<Record<string, number>>({});
+
+  const mediaUploaderRef = useRef<MediaUploaderHandle>(null);
+  const docUploaderRef = useRef<DocumentUploaderHandle>(null);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -161,6 +165,8 @@ export default function PropertiesPage() {
       ownerId: '',
     });
     setEditingProperty(null);
+    mediaUploaderRef.current?.clearAll();
+    docUploaderRef.current?.clearAll();
   };
 
   const openAddForm = () => {
@@ -225,6 +231,16 @@ export default function PropertiesPage() {
       });
 
       if (res.ok) {
+        const result = await res.json();
+        const newPropertyId = result.data?.id;
+
+        // Upload staged media and documents if creating new
+        if (!editingProperty && newPropertyId) {
+          const mediaPromise = mediaUploaderRef.current?.uploadAll(newPropertyId, 'property');
+          const docPromise = docUploaderRef.current?.uploadAll(newPropertyId, 'property');
+          await Promise.all([mediaPromise, docPromise].filter(Boolean));
+        }
+
         toast.success(editingProperty ? 'تم تحديث العقار بنجاح' : 'تم إضافة العقار بنجاح');
         setView('list');
         resetForm();
@@ -440,21 +456,100 @@ export default function PropertiesPage() {
                     transition={{ delay: i * 0.03 }}
                   >
                     <Card className="overflow-hidden hover:shadow-lg transition-all duration-200 group">
-                      {/* Image */}
+                      {/* Media Carousel */}
                       <div className="relative h-48 bg-muted overflow-hidden">
-                        <img
-                          src={getFirstImage(property)}
-                          alt={property.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
-                          }}
-                        />
-                        {property.media && property.media.length > 1 && (
-                          <div className="absolute top-2 left-2 bg-black/60 text-white rounded-full px-2 py-0.5 text-xs flex items-center gap-1">
-                            <ImageIcon className="size-3" />
-                            {property.media.length}
-                          </div>
+                        {property.media && property.media.length > 0 ? (
+                          <>
+                            {/* Current slide */}
+                            {property.media[(cardSlides[property.id] || 0)]?.fileType === 'video' ? (
+                              <video
+                                src={property.media[cardSlides[property.id] || 0].filePath}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                muted
+                                preload="metadata"
+                              />
+                            ) : (
+                              <img
+                                src={property.media[cardSlides[property.id] || 0].filePath}
+                                alt={property.title}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
+                                }}
+                              />
+                            )}
+
+                            {/* Video icon on current slide */}
+                            {property.media[cardSlides[property.id] || 0]?.fileType === 'video' && (
+                              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-10 rounded-full bg-black/50 flex items-center justify-center pointer-events-none">
+                                <Film className="size-5 text-white" />
+                              </div>
+                            )}
+
+                            {/* Navigation arrows */}
+                            {property.media.length > 1 && (
+                              <>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setCardSlides((prev) => ({
+                                      ...prev,
+                                      [property.id]: ((prev[property.id] || 0) - 1 + property.media!.length) % property.media!.length,
+                                    }));
+                                  }}
+                                  className="absolute right-1.5 top-1/2 -translate-y-1/2 size-7 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                                >
+                                  <ChevronRight className="size-3.5" />
+                                </button>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setCardSlides((prev) => ({
+                                      ...prev,
+                                      [property.id]: ((prev[property.id] || 0) + 1) % property.media!.length,
+                                    }));
+                                  }}
+                                  className="absolute left-1.5 top-1/2 -translate-y-1/2 size-7 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                                >
+                                  <ChevronLeft className="size-3.5" />
+                                </button>
+                              </>
+                            )}
+
+                            {/* Slide counter + media type */}
+                            {property.media.length > 1 && (
+                              <div className="absolute top-2 left-2 bg-black/60 text-white rounded-full px-2 py-0.5 text-xs flex items-center gap-1">
+                                {property.media[cardSlides[property.id] || 0]?.fileType === 'video' ? (
+                                  <Film className="size-3" />
+                                ) : (
+                                  <ImageIcon className="size-3" />
+                                )}
+                                {(cardSlides[property.id] || 0) + 1}/{property.media.length}
+                              </div>
+                            )}
+
+                            {/* Dot indicators */}
+                            {property.media.length > 1 && (
+                              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
+                                {property.media.map((m, idx) => (
+                                  <button
+                                    key={m.id}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setCardSlides((prev) => ({ ...prev, [property.id]: idx }));
+                                    }}
+                                    className={`w-1.5 h-1.5 rounded-full transition-all ${
+                                      idx === (cardSlides[property.id] || 0)
+                                        ? 'bg-white w-4'
+                                        : 'bg-white/50'
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <img src={PLACEHOLDER_IMG} alt="" className="w-full h-full object-cover" />
                         )}
                         <Badge className={`absolute top-2 right-2 ${STATUS_COLORS[property.status]}`}>
                           {STATUS_LABELS[property.status]}
@@ -740,35 +835,41 @@ export default function PropertiesPage() {
               </CardContent>
             </Card>
 
-            {/* Media Upload Section - only shown when editing an existing property */}
-            {editingProperty && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <ImageIcon className="size-5" />
-                    الصور والفيديو
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <MediaUploader entityType="property" entityId={editingProperty.id} />
-                </CardContent>
-              </Card>
-            )}
+            {/* Media Upload Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ImageIcon className="size-5" />
+                  الصور والفيديو
+                  {!editingProperty && (
+                    <span className="text-xs font-normal text-muted-foreground">
+                      (سيتم رفعها بعد الحفظ)
+                    </span>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <MediaUploader ref={mediaUploaderRef} entityType="property" entityId={editingProperty?.id} />
+              </CardContent>
+            </Card>
 
-            {/* Documents Upload Section - only shown when editing an existing property */}
-            {editingProperty && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <FileText className="size-5" />
-                    الوثائق
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <DocumentUploader entityType="property" entityId={editingProperty.id} />
-                </CardContent>
-              </Card>
-            )}
+            {/* Documents Upload Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="size-5" />
+                  الوثائق
+                  {!editingProperty && (
+                    <span className="text-xs font-normal text-muted-foreground">
+                      (سيتم رفعها بعد الحفظ)
+                    </span>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <DocumentUploader ref={docUploaderRef} entityType="property" entityId={editingProperty?.id} />
+              </CardContent>
+            </Card>
 
             {/* Action Buttons */}
             <div className="flex gap-3">

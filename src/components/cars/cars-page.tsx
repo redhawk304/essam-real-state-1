@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Car,
@@ -18,6 +18,7 @@ import {
   Fuel,
   Settings2,
   ArrowRight,
+  FileText,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -42,8 +43,8 @@ import {
   TRANSMISSION_LABELS,
 } from '@/lib/constants';
 import type { Car as CarType, Owner, ItemStatus, FuelType, TransmissionType, Currency } from '@/lib/types';
-import { MediaUploader } from '@/components/shared/media-uploader';
-import { DocumentUploader } from '@/components/shared/document-uploader';
+import { MediaUploader, type MediaUploaderHandle } from '@/components/shared/media-uploader';
+import { DocumentUploader, type DocumentUploaderHandle } from '@/components/shared/document-uploader';
 import { toast } from 'sonner';
 
 const PLACEHOLDER_IMG = '/placeholder-car.svg';
@@ -62,6 +63,10 @@ export default function CarsPage() {
   const [selectedCar, setSelectedCar] = useState<CarType | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [cardSlides, setCardSlides] = useState<Record<string, number>>({});
+
+  const mediaUploaderRef = useRef<MediaUploaderHandle>(null);
+  const docUploaderRef = useRef<DocumentUploaderHandle>(null);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -139,6 +144,8 @@ export default function CarsPage() {
       ownerId: '',
     });
     setEditingCar(null);
+    mediaUploaderRef.current?.clearAll();
+    docUploaderRef.current?.clearAll();
   };
 
   const openAddForm = () => {
@@ -197,6 +204,16 @@ export default function CarsPage() {
       });
 
       if (res.ok) {
+        const result = await res.json();
+        const newCarId = result.data?.id;
+
+        // Upload staged media and documents if creating new
+        if (!editingCar && newCarId) {
+          const mediaPromise = mediaUploaderRef.current?.uploadAll(newCarId, 'car');
+          const docPromise = docUploaderRef.current?.uploadAll(newCarId, 'car');
+          await Promise.all([mediaPromise, docPromise].filter(Boolean));
+        }
+
         toast.success(editingCar ? 'تم تحديث السيارة بنجاح' : 'تم إضافة السيارة بنجاح');
         setView('list');
         resetForm();
@@ -369,21 +386,95 @@ export default function CarsPage() {
                 transition={{ delay: i * 0.03 }}
               >
                 <Card className="overflow-hidden hover:shadow-lg transition-all duration-200 group">
-                  {/* Image */}
+                  {/* Media Carousel */}
                   <div className="relative h-48 bg-muted overflow-hidden">
-                    <img
-                      src={getFirstImage(car)}
-                      alt={car.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
-                      }}
-                    />
-                    {car.media && car.media.length > 1 && (
-                      <div className="absolute top-2 left-2 bg-black/60 text-white rounded-full px-2 py-0.5 text-xs flex items-center gap-1">
-                        <ImageIcon className="size-3" />
-                        {car.media.length}
-                      </div>
+                    {car.media && car.media.length > 0 ? (
+                      <>
+                        {car.media[(cardSlides[car.id] || 0)]?.fileType === 'video' ? (
+                          <video
+                            src={car.media[cardSlides[car.id] || 0].filePath}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            muted
+                            preload="metadata"
+                          />
+                        ) : (
+                          <img
+                            src={car.media[cardSlides[car.id] || 0].filePath}
+                            alt={car.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
+                            }}
+                          />
+                        )}
+
+                        {car.media[cardSlides[car.id] || 0]?.fileType === 'video' && (
+                          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-10 rounded-full bg-black/50 flex items-center justify-center pointer-events-none">
+                            <Film className="size-5 text-white" />
+                          </div>
+                        )}
+
+                        {car.media.length > 1 && (
+                          <>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setCardSlides((prev) => ({
+                                  ...prev,
+                                  [car.id]: ((prev[car.id] || 0) - 1 + car.media!.length) % car.media!.length,
+                                }));
+                              }}
+                              className="absolute right-1.5 top-1/2 -translate-y-1/2 size-7 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              <ChevronRight className="size-3.5" />
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setCardSlides((prev) => ({
+                                  ...prev,
+                                  [car.id]: ((prev[car.id] || 0) + 1) % car.media!.length,
+                                }));
+                              }}
+                              className="absolute left-1.5 top-1/2 -translate-y-1/2 size-7 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              <ChevronLeft className="size-3.5" />
+                            </button>
+                          </>
+                        )}
+
+                        {car.media.length > 1 && (
+                          <div className="absolute top-2 left-2 bg-black/60 text-white rounded-full px-2 py-0.5 text-xs flex items-center gap-1">
+                            {car.media[cardSlides[car.id] || 0]?.fileType === 'video' ? (
+                              <Film className="size-3" />
+                            ) : (
+                              <ImageIcon className="size-3" />
+                            )}
+                            {(cardSlides[car.id] || 0) + 1}/{car.media.length}
+                          </div>
+                        )}
+
+                        {car.media.length > 1 && (
+                          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
+                            {car.media.map((m, idx) => (
+                              <button
+                                key={m.id}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setCardSlides((prev) => ({ ...prev, [car.id]: idx }));
+                                }}
+                                className={`w-1.5 h-1.5 rounded-full transition-all ${
+                                  idx === (cardSlides[car.id] || 0)
+                                    ? 'bg-white w-4'
+                                    : 'bg-white/50'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <img src={PLACEHOLDER_IMG} alt="" className="w-full h-full object-cover" />
                     )}
                     <Badge className={`absolute top-2 right-2 ${STATUS_COLORS[car.status]}`}>
                       {STATUS_LABELS[car.status]}
@@ -635,29 +726,41 @@ export default function CarsPage() {
           </CardContent>
         </Card>
 
-        {/* Media Upload Card - only shown when editing an existing car */}
-        {editingCar && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">الصور والفيديو</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <MediaUploader entityType="car" entityId={editingCar.id} />
-            </CardContent>
-          </Card>
-        )}
+        {/* Media Upload Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <ImageIcon className="size-5" />
+              الصور والفيديو
+              {!editingCar && (
+                <span className="text-xs font-normal text-muted-foreground">
+                  (سيتم رفعها بعد الحفظ)
+                </span>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <MediaUploader ref={mediaUploaderRef} entityType="car" entityId={editingCar?.id} />
+          </CardContent>
+        </Card>
 
-        {/* Document Upload Card - only shown when editing an existing car */}
-        {editingCar && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">الوثائق</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <DocumentUploader entityType="car" entityId={editingCar.id} />
-            </CardContent>
-          </Card>
-        )}
+        {/* Document Upload Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <FileText className="size-5" />
+              الوثائق
+              {!editingCar && (
+                <span className="text-xs font-normal text-muted-foreground">
+                  (سيتم رفعها بعد الحفظ)
+                </span>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DocumentUploader ref={docUploaderRef} entityType="car" entityId={editingCar?.id} />
+          </CardContent>
+        </Card>
 
         {/* Action Buttons */}
         <div className="flex gap-3">

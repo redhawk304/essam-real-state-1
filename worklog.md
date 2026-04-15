@@ -193,3 +193,43 @@ Stage Summary:
 - Video playback fixed in both properties and cars detail views with proper `<video>` element
 - Video thumbnails show Film icon overlay for easy identification
 - Zero lint errors
+
+---
+Task ID: 9
+Agent: Main Agent
+Task: Add media/docs to create forms, deferred upload, and card carousel slider
+
+Work Log:
+- Created `/api/documents/upload` endpoint for real document file upload (FormData, saves to disk, creates DB record)
+- Rewrote MediaUploader with `forwardRef` + `useImperativeHandle`:
+  - Supports "staged" mode: files selected before entity exists get marked as "بانتظار الحفظ"
+  - When entityId becomes available, staged files auto-upload
+  - `uploadAll(entityId, entityType)` method for parent-triggered deferred upload
+  - Real progress tracking, error handling with retry
+  - Success/error/staged status indicators
+- Rewrote DocumentUploader with same `forwardRef` pattern for real document uploads
+- Updated properties page:
+  - Added `mediaUploaderRef` and `docUploaderRef` using new handles
+  - Media/docs sections always shown (for new AND existing properties)
+  - "سيتم رفعها بعد الحفظ" hint for new properties
+  - `handleSubmit` creates property first, then calls `uploadAll` for staged media/docs
+  - `resetForm` clears both uploaders via refs
+  - Property cards now show media carousel with:
+    - Left/right navigation arrows (appear on hover)
+    - Dot indicators at bottom
+    - Slide counter (e.g., 3/6) with media type icon
+    - Video indicator (Film icon overlay) for video slides
+- Updated cars page with identical changes:
+  - Same ref-based deferred upload pattern
+  - Same media carousel in car cards
+  - Same "will upload after save" hint
+- Fixed lint: removed setState-in-effect warnings by restructuring auto-upload logic
+- Zero lint errors, all pages load 200
+
+Stage Summary:
+- New property/car creation now supports adding media (images/videos) and documents before saving
+- Files are staged locally with "بانتظار الحفظ" badge, then uploaded after entity is created
+- Update mode supports adding/removing media and documents for existing entities
+- Property and car cards in list view now show interactive media carousel with navigation
+- Video slides properly show Film icon overlay and video element
+- Document upload system fully functional with real file upload to server
