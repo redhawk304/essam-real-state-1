@@ -149,3 +149,23 @@ Stage Summary:
 - Commission summary shows total agent earnings across all contracts (SYP + USD)
 - Cross-page navigation works via Zustand store navigationTarget
 
+---
+Task ID: 3
+Agent: Main
+Task: Fix Settings save and Logo upload
+
+Work Log:
+- Diagnosed two issues: (1) Logo upload POST /api/upload returned 400 because it required entityType/entityId for property/car media, (2) Settings save PUT returned 200 but primary color CSS wasn't applying correctly (HSL vs oklch mismatch)
+- Created dedicated `/api/upload/logo/route.ts` endpoint: accepts single file upload, validates type (PNG/JPG/SVG/WebP) and size (2MB max), saves to `public/uploads/logo/`, returns `{ data: { filePath } }`
+- Created shared theme utility `src/lib/theme.ts` with `applyPrimaryColor()`, `applySidebarStyle()`, and `applyTheme()` functions using proper oklch color values
+- Updated `settings-page.tsx`: upload now calls `/api/upload/logo` instead of `/api/upload`, color application uses shared theme utility with oklch values
+- Updated `page.tsx`: added `applyTheme()` call when settings are loaded on app start, so saved color/sidebar persist across sessions
+- Defined 8 color presets (emerald, blue, violet, rose, amber, teal, orange, cyan) with complete oklch color system including primary, ring, chart, sidebar-primary variables
+
+Stage Summary:
+- Logo upload now works via dedicated `/api/upload/logo` endpoint
+- Settings save persists to database and updates the Zustand store immediately
+- Primary color applies correctly using oklch CSS variables that match Tailwind 4 theme system
+- Sidebar style (dark/light) toggles all relevant sidebar CSS variables
+- Theme is applied on app load from saved database settings
+

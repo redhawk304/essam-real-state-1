@@ -1,12 +1,21 @@
 import { create } from 'zustand';
 
-export type PageId = 'dashboard' | 'properties' | 'cars' | 'brokers' | 'agents' | 'owners' | 'customers' | 'contracts' | 'payments' | 'accounting' | 'backup';
+export type PageId = 'dashboard' | 'properties' | 'cars' | 'brokers' | 'agents' | 'owners' | 'customers' | 'contracts' | 'payments' | 'accounting' | 'backup' | 'settings';
 
 export interface NavigationTarget {
   page: PageId;
   detailId: string;
   /** Optional type hint for the entity (e.g. 'property', 'car') */
   entityType?: string;
+}
+
+export interface AppSettingsData {
+  companyName: string;
+  companyNameEn: string;
+  subtitle: string;
+  logoPath: string;
+  primaryColor: string;
+  sidebarStyle: 'dark' | 'light';
 }
 
 interface AppState {
@@ -20,7 +29,21 @@ interface AppState {
   navigationTarget: NavigationTarget | null;
   navigateToDetail: (target: NavigationTarget) => void;
   clearNavigationTarget: () => void;
+  /** App settings loaded from API */
+  settings: AppSettingsData;
+  setSettings: (settings: AppSettingsData) => void;
+  settingsLoaded: boolean;
+  setSettingsLoaded: (loaded: boolean) => void;
 }
+
+const DEFAULT_SETTINGS: AppSettingsData = {
+  companyName: 'مكتب عصام',
+  companyNameEn: 'Essam Office',
+  subtitle: 'للعقارات والسيارات',
+  logoPath: '/uploads/logo/company-logo.svg',
+  primaryColor: 'emerald',
+  sidebarStyle: 'dark',
+};
 
 export const useAppStore = create<AppState>((set) => ({
   activePage: 'dashboard',
@@ -32,4 +55,8 @@ export const useAppStore = create<AppState>((set) => ({
   navigationTarget: null,
   navigateToDetail: (target) => set({ navigationTarget: target, activePage: target.page }),
   clearNavigationTarget: () => set({ navigationTarget: null }),
+  settings: DEFAULT_SETTINGS,
+  setSettings: (settings) => set({ settings }),
+  settingsLoaded: false,
+  setSettingsLoaded: (loaded) => set({ settingsLoaded: loaded }),
 }));

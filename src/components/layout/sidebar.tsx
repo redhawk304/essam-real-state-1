@@ -14,6 +14,7 @@ import {
   Database,
   Briefcase,
   UserCog,
+  Settings,
   ChevronRight,
   Menu,
 } from 'lucide-react';
@@ -42,10 +43,16 @@ const iconMap: Record<string, React.ElementType> = {
   Database,
   Briefcase,
   UserCog,
+  Settings,
 };
 
 function SidebarContent() {
-  const { activePage, setActivePage, currency, setCurrency } = useAppStore();
+  const { activePage, setActivePage, currency, setCurrency, settings, settingsLoaded } = useAppStore();
+
+  // Use dynamic settings with fallback to constants
+  const companyName = settingsLoaded ? settings.companyName : COMPANY_NAME;
+  const subtitle = settingsLoaded ? (settings.subtitle || '') : COMPANY_SUBTITLE;
+  const logoPath = settingsLoaded ? settings.logoPath : LOGO_PATH;
 
   return (
     <div className="flex h-full flex-col">
@@ -53,14 +60,14 @@ function SidebarContent() {
       <div className="flex flex-col items-center gap-2 px-4 pt-6 pb-4">
         <div className="relative size-14 rounded-xl bg-sidebar-accent/50 flex items-center justify-center p-1.5">
           <img
-            src={LOGO_PATH}
-            alt={COMPANY_NAME}
+            src={logoPath}
+            alt={companyName}
             className="size-full object-contain"
           />
         </div>
         <div className="text-center">
-          <h1 className="text-lg font-bold text-sidebar-foreground">{COMPANY_NAME}</h1>
-          <p className="text-xs text-sidebar-foreground/70">{COMPANY_SUBTITLE}</p>
+          <h1 className="text-lg font-bold text-sidebar-foreground">{companyName}</h1>
+          {subtitle && <p className="text-xs text-sidebar-foreground/70">{subtitle}</p>}
         </div>
       </div>
 

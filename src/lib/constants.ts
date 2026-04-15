@@ -190,4 +190,5 @@ export const NAV_ITEMS = [
   { id: 'payments', label: 'المدفوعات', icon: 'CreditCard' },
   { id: 'accounting', label: 'المحاسبة', icon: 'Calculator' },
   { id: 'backup', label: 'النسخ الاحتياطي', icon: 'Database' },
+  { id: 'settings', label: 'الإعدادات', icon: 'Settings' },
 ];

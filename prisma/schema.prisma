@@ -275,3 +275,15 @@ model Commission {
 
   broker           Broker    @relation(fields: [brokerId], references: [id], onDelete: Cascade)
 }
+
+// الإعدادات - AppSettings (singleton)
+model AppSettings {
+  id                String   @id @default(cuid())
+  companyName       String   @default("مكتب عصام")
+  companyNameEn     String   @default("Essam Office")
+  subtitle          String   @default("للعقارات والسيارات")
+  logoPath          String   @default("/uploads/logo/company-logo.svg")
+  primaryColor      String   @default("emerald")  // tailwind color name
+  sidebarStyle      String   @default("dark")      // dark or light
+  updatedAt         DateTime @updatedAt
+}
