@@ -159,7 +159,7 @@ export default function CarsPage() {
   });
 
   const formatPrice = (amount: number, currency: Currency) => {
-    return `${amount.toLocaleString('ar-SY')} ${CURRENCY_SYMBOLS[currency] || currency}`;
+    return `${amount.toLocaleString()} ${CURRENCY_SYMBOLS[currency] || currency}`;
   };
 
   const resetForm = () => {
@@ -534,7 +534,7 @@ export default function CarsPage() {
                     <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                       {car.mileage && (
                         <span className="flex items-center gap-1">
-                          <Gauge className="size-3" /> {car.mileage.toLocaleString('ar-SY')} كم
+                          <Gauge className="size-3" /> {car.mileage.toLocaleString()} كم
                         </span>
                       )}
                       {car.fuelType && (
@@ -987,7 +987,7 @@ export default function CarsPage() {
                 {selectedCar.mileage && (
                   <div className="flex justify-between">
                     <span className="text-sm text-muted-foreground">المسافة</span>
-                    <span className="text-sm">{selectedCar.mileage.toLocaleString('ar-SY')} كم</span>
+                    <span className="text-sm">{selectedCar.mileage.toLocaleString()} كم</span>
                   </div>
                 )}
                 {selectedCar.fuelType && (

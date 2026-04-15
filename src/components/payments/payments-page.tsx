@@ -113,7 +113,7 @@ export default function PaymentsPage() {
   });
 
   const formatPrice = (amount: number, currency: Currency) => {
-    return `${amount.toLocaleString('ar-SY')} ${CURRENCY_SYMBOLS[currency] || currency}`;
+    return `${amount.toLocaleString()} ${CURRENCY_SYMBOLS[currency] || currency}`;
   };
 
   const resetForm = () => {

@@ -178,7 +178,7 @@ export default function PropertiesPage() {
   const cities = [...new Set(properties.map((p) => p.city).filter(Boolean))];
 
   const formatPrice = (amount: number, currency: Currency) => {
-    return `${amount.toLocaleString('ar-SY')} ${CURRENCY_SYMBOLS[currency] || currency}`;
+    return `${amount.toLocaleString()} ${CURRENCY_SYMBOLS[currency] || currency}`;
   };
 
   const resetForm = () => {

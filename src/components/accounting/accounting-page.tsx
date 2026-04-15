@@ -114,7 +114,7 @@ export default function AccountingPage() {
   );
 
   const formatPrice = (amount: number, currency: Currency) => {
-    return `${amount.toLocaleString('ar-SY')} ${CURRENCY_SYMBOLS[currency] || currency}`;
+    return `${amount.toLocaleString()} ${CURRENCY_SYMBOLS[currency] || currency}`;
   };
 
   // Summary calculations for current month
@@ -254,7 +254,7 @@ export default function AccountingPage() {
           </CardHeader>
           <CardContent className="pt-0">
             <div className="text-lg font-bold text-emerald-600">
-              {monthIncomeSYP.toLocaleString('ar-SY')} <span className="text-xs font-normal">ل.س</span>
+              {monthIncomeSYP.toLocaleString()} <span className="text-xs font-normal">ل.س</span>
             </div>
           </CardContent>
         </Card>
@@ -267,7 +267,7 @@ export default function AccountingPage() {
           </CardHeader>
           <CardContent className="pt-0">
             <div className="text-lg font-bold text-rose-600">
-              {monthExpenseSYP.toLocaleString('ar-SY')} <span className="text-xs font-normal">ل.س</span>
+              {monthExpenseSYP.toLocaleString()} <span className="text-xs font-normal">ل.س</span>
             </div>
           </CardContent>
         </Card>
@@ -277,7 +277,7 @@ export default function AccountingPage() {
           </CardHeader>
           <CardContent className="pt-0">
             <div className="text-lg font-bold text-emerald-600">
-              {monthIncomeUSD.toLocaleString('ar-SY')} <span className="text-xs font-normal">$</span>
+              {monthIncomeUSD.toLocaleString()} <span className="text-xs font-normal">$</span>
             </div>
           </CardContent>
         </Card>
@@ -287,7 +287,7 @@ export default function AccountingPage() {
           </CardHeader>
           <CardContent className="pt-0">
             <div className="text-lg font-bold text-rose-600">
-              {monthExpenseUSD.toLocaleString('ar-SY')} <span className="text-xs font-normal">$</span>
+              {monthExpenseUSD.toLocaleString()} <span className="text-xs font-normal">$</span>
             </div>
           </CardContent>
         </Card>
@@ -303,13 +303,13 @@ export default function AccountingPage() {
                 <div>
                   <span className="text-xs text-muted-foreground">ل.س: </span>
                   <span className={`text-lg font-bold ${(monthIncomeSYP - monthExpenseSYP) >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                    {(monthIncomeSYP - monthExpenseSYP).toLocaleString('ar-SY')}
+                    {(monthIncomeSYP - monthExpenseSYP).toLocaleString()}
                   </span>
                 </div>
                 <div>
                   <span className="text-xs text-muted-foreground">$: </span>
                   <span className={`text-lg font-bold ${(monthIncomeUSD - monthExpenseUSD) >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                    {(monthIncomeUSD - monthExpenseUSD).toLocaleString('ar-SY')}
+                    {(monthIncomeUSD - monthExpenseUSD).toLocaleString()}
                   </span>
                 </div>
               </div>
@@ -337,19 +337,19 @@ export default function AccountingPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
             <div>
               <div className="text-muted-foreground text-xs">إجمالي الإيرادات (ل.س)</div>
-              <div className="font-bold text-emerald-600">{totalIncomeSYP.toLocaleString('ar-SY')} ل.س</div>
+              <div className="font-bold text-emerald-600">{totalIncomeSYP.toLocaleString()} ل.س</div>
             </div>
             <div>
               <div className="text-muted-foreground text-xs">إجمالي الإيرادات ($)</div>
-              <div className="font-bold text-emerald-600">{totalIncomeUSD.toLocaleString('ar-SY')} $</div>
+              <div className="font-bold text-emerald-600">{totalIncomeUSD.toLocaleString()} $</div>
             </div>
             <div>
               <div className="text-muted-foreground text-xs">إجمالي المصروفات (ل.س)</div>
-              <div className="font-bold text-rose-600">{totalExpenseSYP.toLocaleString('ar-SY')} ل.س</div>
+              <div className="font-bold text-rose-600">{totalExpenseSYP.toLocaleString()} ل.س</div>
             </div>
             <div>
               <div className="text-muted-foreground text-xs">إجمالي المصروفات ($)</div>
-              <div className="font-bold text-rose-600">{totalExpenseUSD.toLocaleString('ar-SY')} $</div>
+              <div className="font-bold text-rose-600">{totalExpenseUSD.toLocaleString()} $</div>
             </div>
           </div>
         </CardContent>
