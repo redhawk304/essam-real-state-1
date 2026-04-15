@@ -5,7 +5,7 @@ export type PropertyType = 'apartment' | 'house' | 'land' | 'commercial' | 'vill
 
 export type ItemStatus = 'available_for_rent' | 'available_for_sale' | 'rented' | 'sold';
 
-export type ContractType = 'property' | 'car';
+export type ContractType = 'sell' | 'buy' | 'rent';
 
 export type ContractStatus = 'active' | 'expired' | 'cancelled';
 
@@ -120,12 +120,19 @@ export interface RentalContract {
   carId?: string;
   customerId: string;
   ownerId: string;
-  startDate: string;
-  endDate: string;
-  monthlyAmount: number;
+  brokerId?: string;
+  contractDate?: string;
+  startDate?: string;
+  endDate?: string;
+  monthlyAmount?: number;
   currency: Currency;
   depositAmount: number;
   depositCurrency: Currency;
+  totalPrice?: number;
+  totalPriceCurrency?: string;
+  commissionRate?: number;
+  commissionAmount?: number;
+  commissionCurrency?: string;
   notes?: string;
   status: ContractStatus;
   createdAt: string;
@@ -134,6 +141,7 @@ export interface RentalContract {
   car?: Car;
   customer?: Customer;
   owner?: Owner;
+  broker?: Broker;
   payments?: Payment[];
 }
 

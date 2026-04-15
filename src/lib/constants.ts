@@ -42,8 +42,15 @@ export const TRANSMISSION_LABELS: Record<TransmissionType, string> = {
 };
 
 export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {
-  property: 'عقار',
-  car: 'سيارة',
+  sell: 'بيع',
+  buy: 'شراء',
+  rent: 'إيجار',
+};
+
+export const CONTRACT_TYPE_COLORS: Record<ContractType, string> = {
+  sell: 'bg-amber-100 text-amber-800',
+  buy: 'bg-sky-100 text-sky-800',
+  rent: 'bg-emerald-100 text-emerald-800',
 };
 
 export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {

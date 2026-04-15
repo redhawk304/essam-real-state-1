@@ -94,30 +94,38 @@ model Customer {
   contracts   RentalContract[]
 }
 
-// عقد الإيجار - Rental Contract
+// العقد - Contract (rent, sell, buy)
 model RentalContract {
-  id              String   @id @default(cuid())
-  contractNumber  String   @unique
-  contractType    String
-  propertyId      String?
-  carId           String?
-  customerId      String
-  ownerId         String
-  startDate       DateTime
-  endDate         DateTime
-  monthlyAmount   Float
-  currency        String   @default("SYP")
-  depositAmount   Float    @default(0)
-  depositCurrency String   @default("SYP")
-  notes           String?
-  status          String   @default("active")
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                    String   @id @default(cuid())
+  contractNumber        String   @unique
+  contractType          String
+  propertyId            String?
+  carId                 String?
+  customerId            String
+  ownerId               String
+  brokerId              String?
+  contractDate          DateTime?
+  startDate             DateTime?
+  endDate               DateTime?
+  monthlyAmount         Float?
+  currency              String   @default("SYP")
+  depositAmount         Float    @default(0)
+  depositCurrency       String   @default("SYP")
+  totalPrice            Float?
+  totalPriceCurrency    String   @default("SYP")
+  commissionRate        Float?
+  commissionAmount      Float?
+  commissionCurrency    String   @default("SYP")
+  notes                 String?
+  status                String   @default("active")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 
   property        Property?  @relation(fields: [propertyId], references: [id])
   car             Car?       @relation(fields: [carId], references: [id])
   customer        Customer   @relation(fields: [customerId], references: [id])
   owner           Owner      @relation(fields: [ownerId], references: [id])
+  broker          Broker?    @relation(fields: [brokerId], references: [id])
   payments        Payment[]
 }
 
@@ -218,6 +226,7 @@ model Broker {
   updatedAt              DateTime @updatedAt
 
   commissions            Commission[]
+  contracts              RentalContract[]
 }
 
 // العمولة - Commission

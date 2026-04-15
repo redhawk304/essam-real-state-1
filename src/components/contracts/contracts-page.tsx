@@ -10,12 +10,16 @@ import {
   Filter,
   Calendar,
   User,
+  UserCheck,
   Building2,
   Car,
   Ban,
   XCircle,
   CreditCard,
   ArrowRight,
+  Handshake,
+  Loader2,
+  Briefcase,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,6 +37,7 @@ import {
 } from '@/components/ui/select';
 import {
   CONTRACT_TYPE_LABELS,
+  CONTRACT_TYPE_COLORS,
   CONTRACT_STATUS_LABELS,
   CONTRACT_STATUS_COLORS,
   CURRENCY_SYMBOLS,
@@ -46,6 +51,7 @@ import type {
   Car as CarType,
   Customer,
   Owner,
+  Broker,
   Payment,
   ContractType,
   ContractStatus,
@@ -64,6 +70,7 @@ export default function ContractsPage() {
   const [cars, setCars] = useState<CarType[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [owners, setOwners] = useState<Owner[]>([]);
+  const [brokers, setBrokers] = useState<Broker[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
@@ -73,31 +80,50 @@ export default function ContractsPage() {
   const [selectedContract, setSelectedContract] = useState<RentalContract | null>(null);
   const [saving, setSaving] = useState(false);
 
+  // Inline customer creation
+  const [showNewCustomer, setShowNewCustomer] = useState(false);
+  const [newCustomer, setNewCustomer] = useState({ name: '', phone: '' });
+  const [creatingCustomer, setCreatingCustomer] = useState(false);
+
+  // Inline broker creation
+  const [showNewBroker, setShowNewBroker] = useState(false);
+  const [newBroker, setNewBroker] = useState({ name: '', phone: '', defaultCommissionRate: '' });
+  const [creatingBroker, setCreatingBroker] = useState(false);
+
   // Form state
   const [formData, setFormData] = useState({
-    contractType: 'property' as ContractType,
+    contractType: 'sell' as ContractType,
     propertyId: '',
     carId: '',
     customerId: '',
     ownerId: '',
+    contractDate: '',
+    contractTime: '',
     startDate: '',
     endDate: '',
     monthlyAmount: '',
     currency: 'SYP' as Currency,
     depositAmount: '',
     depositCurrency: 'SYP' as Currency,
+    totalPrice: '',
+    totalPriceCurrency: 'SYP' as Currency,
+    brokerId: '',
+    commissionRate: '',
+    commissionAmount: '',
+    commissionCurrency: 'SYP' as Currency,
     notes: '',
   });
 
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      const [contractsRes, propsRes, carsRes, custRes, ownRes] = await Promise.all([
+      const [contractsRes, propsRes, carsRes, custRes, ownRes, brokRes] = await Promise.all([
         fetch('/api/contracts'),
         fetch('/api/properties'),
         fetch('/api/cars'),
         fetch('/api/customers'),
         fetch('/api/owners'),
+        fetch('/api/brokers'),
       ]);
       if (contractsRes.ok) {
         const data = await contractsRes.json();
@@ -119,6 +145,10 @@ export default function ContractsPage() {
         const data = await ownRes.json();
         setOwners(Array.isArray(data) ? data : data.data || []);
       }
+      if (brokRes.ok) {
+        const data = await brokRes.json();
+        setBrokers(Array.isArray(data) ? data : data.data || []);
+      }
     } catch {
       toast.error('فشل في تحميل بيانات العقود');
     } finally {
@@ -137,32 +167,140 @@ export default function ContractsPage() {
       c.customer?.name.includes(searchQuery) ||
       c.owner?.name.includes(searchQuery) ||
       c.property?.title.includes(searchQuery) ||
-      c.car?.title.includes(searchQuery);
+      c.car?.title.includes(searchQuery) ||
+      c.broker?.name.includes(searchQuery);
     const matchStatus = filterStatus === 'all' || c.status === filterStatus;
     const matchType = filterType === 'all' || c.contractType === filterType;
     return matchSearch && matchStatus && matchType;
   });
 
-  const formatPrice = (amount: number, currency: Currency) => {
+  const formatPrice = (amount: number, currency: string) => {
     return `${amount.toLocaleString('ar-SY')} ${CURRENCY_SYMBOLS[currency] || currency}`;
   };
 
   const resetForm = () => {
     setFormData({
-      contractType: 'property',
+      contractType: 'sell',
       propertyId: '',
       carId: '',
       customerId: '',
       ownerId: '',
+      contractDate: '',
+      contractTime: '',
       startDate: '',
       endDate: '',
       monthlyAmount: '',
       currency: 'SYP',
       depositAmount: '',
       depositCurrency: 'SYP',
+      totalPrice: '',
+      totalPriceCurrency: 'SYP',
+      brokerId: '',
+      commissionRate: '',
+      commissionAmount: '',
+      commissionCurrency: 'SYP',
       notes: '',
     });
+    setShowNewCustomer(false);
+    setNewCustomer({ name: '', phone: '' });
+    setShowNewBroker(false);
+    setNewBroker({ name: '', phone: '', defaultCommissionRate: '' });
   };
+
+  // Available items filtered by contract type
+  const availableProperties = properties.filter((p) => {
+    if (formData.contractType === 'rent') return p.status === 'available_for_rent';
+    return p.status === 'available_for_sale';
+  });
+  const availableCars = cars.filter((c) => {
+    if (formData.contractType === 'rent') return c.status === 'available_for_rent';
+    return c.status === 'available_for_sale';
+  });
+
+  // Inline customer creation
+  const handleCreateCustomer = async () => {
+    if (!newCustomer.name.trim() || !newCustomer.phone.trim()) {
+      toast.error('يرجى إدخال اسم العميل ورقم الهاتف');
+      return;
+    }
+    try {
+      setCreatingCustomer(true);
+      const res = await fetch('/api/customers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newCustomer.name.trim(),
+          phone: newCustomer.phone.trim(),
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const created = data.data || data;
+        setCustomers((prev) => [created, ...prev]);
+        setFormData((prev) => ({ ...prev, customerId: created.id }));
+        setShowNewCustomer(false);
+        setNewCustomer({ name: '', phone: '' });
+        toast.success('تم إضافة العميل بنجاح');
+      } else {
+        const err = await res.json();
+        toast.error(err.error || 'فشل في إضافة العميل');
+      }
+    } catch {
+      toast.error('فشل في إضافة العميل');
+    } finally {
+      setCreatingCustomer(false);
+    }
+  };
+
+  // Inline broker creation
+  const handleCreateBroker = async () => {
+    if (!newBroker.name.trim() || !newBroker.phone.trim()) {
+      toast.error('يرجى إدخال اسم الوكيل ورقم الهاتف');
+      return;
+    }
+    try {
+      setCreatingBroker(true);
+      const res = await fetch('/api/brokers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newBroker.name.trim(),
+          phone: newBroker.phone.trim(),
+          defaultCommissionRate: newBroker.defaultCommissionRate ? Number(newBroker.defaultCommissionRate) : undefined,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const created = data.data || data;
+        setBrokers((prev) => [created, ...prev]);
+        setFormData((prev) => ({ ...prev, brokerId: created.id }));
+        if (created.defaultCommissionRate && !formData.commissionRate) {
+          setFormData((prev) => ({ ...prev, commissionRate: created.defaultCommissionRate.toString() }));
+        }
+        setShowNewBroker(false);
+        setNewBroker({ name: '', phone: '', defaultCommissionRate: '' });
+        toast.success('تم إضافة الوكيل بنجاح');
+      } else {
+        const err = await res.json();
+        toast.error(err.error || 'فشل في إضافة الوكيل');
+      }
+    } catch {
+      toast.error('فشل في إضافة الوكيل');
+    } finally {
+      setCreatingBroker(false);
+    }
+  };
+
+  // Calculate month diff for auto commission
+  const monthDiff = (() => {
+    if (formData.startDate && formData.endDate) {
+      const start = new Date(formData.startDate);
+      const end = new Date(formData.endDate);
+      const diff = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
+      return diff > 0 ? diff : 1;
+    }
+    return 1;
+  })();
 
   const openDetailView = async (contract: RentalContract) => {
     setSelectedContract(contract);
@@ -170,7 +308,7 @@ export default function ContractsPage() {
       const res = await fetch(`/api/contracts/${contract.id}`);
       if (res.ok) {
         const data = await res.json();
-        setSelectedContract(data);
+        setSelectedContract(data.data || data);
       }
     } catch {
       // Use local data
@@ -179,13 +317,29 @@ export default function ContractsPage() {
   };
 
   const handleSubmit = async () => {
-    const requiredFields = formData.contractType === 'property'
-      ? formData.propertyId && formData.customerId && formData.ownerId && formData.startDate && formData.endDate && formData.monthlyAmount
-      : formData.carId && formData.customerId && formData.ownerId && formData.startDate && formData.endDate && formData.monthlyAmount;
+    const isRent = formData.contractType === 'rent';
+    const isSellBuy = formData.contractType === 'sell' || formData.contractType === 'buy';
 
-    if (!requiredFields) {
-      toast.error('يرجى ملء جميع الحقول المطلوبة');
+    if (!formData.customerId || !formData.ownerId) {
+      toast.error('يرجى اختيار العميل والمالك');
       return;
+    }
+    if (!formData.propertyId && !formData.carId) {
+      toast.error('يرجى اختيار العقار أو السيارة');
+      return;
+    }
+
+    if (isRent) {
+      if (!formData.startDate || !formData.endDate || !formData.monthlyAmount) {
+        toast.error('يرجى ملء جميع الحقول المطلوبة للإيجار');
+        return;
+      }
+    }
+    if (isSellBuy) {
+      if (!formData.contractDate || !formData.totalPrice) {
+        toast.error('يرجى ملء تاريخ العقد والسعر الإجمالي');
+        return;
+      }
     }
 
     try {
@@ -194,19 +348,30 @@ export default function ContractsPage() {
         contractType: formData.contractType,
         customerId: formData.customerId,
         ownerId: formData.ownerId,
-        startDate: formData.startDate,
-        endDate: formData.endDate,
-        monthlyAmount: Number(formData.monthlyAmount),
-        currency: formData.currency,
-        depositAmount: formData.depositAmount ? Number(formData.depositAmount) : 0,
-        depositCurrency: formData.depositCurrency,
         notes: formData.notes || undefined,
       };
 
-      if (formData.contractType === 'property') {
-        body.propertyId = formData.propertyId;
+      if (formData.propertyId) body.propertyId = formData.propertyId;
+      if (formData.carId) body.carId = formData.carId;
+      if (formData.brokerId) body.brokerId = formData.brokerId;
+      if (formData.commissionRate) body.commissionRate = Number(formData.commissionRate);
+      if (formData.commissionAmount) body.commissionAmount = Number(formData.commissionAmount);
+      if (formData.commissionCurrency) body.commissionCurrency = formData.commissionCurrency;
+
+      if (isRent) {
+        body.startDate = formData.startDate;
+        body.endDate = formData.endDate;
+        body.monthlyAmount = Number(formData.monthlyAmount);
+        body.currency = formData.currency;
+        body.depositAmount = formData.depositAmount ? Number(formData.depositAmount) : 0;
+        body.depositCurrency = formData.depositCurrency;
       } else {
-        body.carId = formData.carId;
+        const dateTimeStr = formData.contractTime
+          ? `${formData.contractDate}T${formData.contractTime}:00`
+          : `${formData.contractDate}T00:00:00`;
+        body.contractDate = dateTimeStr;
+        body.totalPrice = Number(formData.totalPrice);
+        body.totalPriceCurrency = formData.totalPriceCurrency;
       }
 
       const res = await fetch('/api/contracts', {
@@ -237,7 +402,7 @@ export default function ContractsPage() {
       const res = await fetch(`/api/contracts/${contract.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...contract, status: 'expired' }),
+        body: JSON.stringify({ status: 'expired' }),
       });
       if (res.ok) {
         toast.success('تم إنهاء العقد بنجاح');
@@ -257,7 +422,7 @@ export default function ContractsPage() {
       const res = await fetch(`/api/contracts/${contract.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...contract, status: 'cancelled' }),
+        body: JSON.stringify({ status: 'cancelled' }),
       });
       if (res.ok) {
         toast.success('تم إلغاء العقد بنجاح');
@@ -288,9 +453,13 @@ export default function ContractsPage() {
     </Card>
   );
 
-  // Available items for contracts
-  const availableProperties = properties.filter((p) => p.status === 'available_for_rent');
-  const availableCars = cars.filter((c) => c.status === 'available_for_rent');
+  const isRent = formData.contractType === 'rent';
+
+  const getItemIcon = (contract: RentalContract) => {
+    if (contract.property) return <Building2 className="size-4 text-primary" />;
+    if (contract.car) return <Car className="size-4 text-primary" />;
+    return <FileText className="size-4 text-primary" />;
+  };
 
   return (
     <div className="space-y-6 p-4 md:p-6">
@@ -309,7 +478,7 @@ export default function ContractsPage() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
                 <h1 className="text-2xl md:text-3xl font-bold">العقود</h1>
-                <p className="text-muted-foreground mt-1">إدارة عقود الإيجار</p>
+                <p className="text-muted-foreground mt-1">إدارة العقود (بيع، شراء، إيجار)</p>
               </div>
               <Button onClick={() => { resetForm(); setView('form'); }} className="gap-2 self-start">
                 <Plus className="size-4" />
@@ -323,7 +492,7 @@ export default function ContractsPage() {
                 <div className="relative flex-1">
                   <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                   <Input
-                    placeholder="بحث برقم العقد، العميل، المالك..."
+                    placeholder="بحث برقم العقد، العميل، المالك، الوكيل..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pr-10"
@@ -402,80 +571,114 @@ export default function ContractsPage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredContracts.map((contract, i) => (
-                  <motion.div
-                    key={contract.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.03 }}
-                  >
-                    <Card className="hover:shadow-md transition-shadow">
-                      <CardContent className="p-4 space-y-3">
-                        {/* Header */}
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            {contract.contractType === 'property' ? (
-                              <Building2 className="size-4 text-primary" />
-                            ) : (
-                              <Car className="size-4 text-primary" />
+                {filteredContracts.map((contract, i) => {
+                  const isRentContract = contract.contractType === 'rent';
+                  return (
+                    <motion.div
+                      key={contract.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.03 }}
+                    >
+                      <Card className="hover:shadow-md transition-shadow">
+                        <CardContent className="p-4 space-y-3">
+                          {/* Header */}
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <Handshake className="size-4 text-muted-foreground" />
+                              <span className="font-semibold text-sm">عقد #{contract.contractNumber}</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <Badge className={CONTRACT_TYPE_COLORS[contract.contractType]}>
+                                {CONTRACT_TYPE_LABELS[contract.contractType]}
+                              </Badge>
+                            </div>
+                          </div>
+
+                          {/* Item */}
+                          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                            {getItemIcon(contract)}
+                            <span>{contract.property?.title || contract.car?.title || '—'}</span>
+                          </div>
+
+                          {/* Customer, Owner, Broker */}
+                          <div className="space-y-1 text-xs">
+                            <div className="flex items-center gap-1 text-muted-foreground">
+                              <User className="size-3" />
+                              <span>العميل: {contract.customer?.name || '—'}</span>
+                            </div>
+                            <div className="flex items-center gap-1 text-muted-foreground">
+                              <User className="size-3" />
+                              <span>المالك: {contract.owner?.name || '—'}</span>
+                            </div>
+                            {contract.broker && (
+                              <div className="flex items-center gap-1 text-muted-foreground">
+                                <Briefcase className="size-3" />
+                                <span>الوكيل: {contract.broker.name}</span>
+                              </div>
                             )}
-                            <span className="font-semibold text-sm">عقد #{contract.contractNumber}</span>
                           </div>
-                          <Badge className={CONTRACT_STATUS_COLORS[contract.status]}>
-                            {CONTRACT_STATUS_LABELS[contract.status]}
-                          </Badge>
-                        </div>
 
-                        {/* Item */}
-                        <div className="text-sm text-muted-foreground">
-                          {contract.property?.title || contract.car?.title || '—'}
-                        </div>
-
-                        {/* Customer & Owner */}
-                        <div className="space-y-1 text-xs">
-                          <div className="flex items-center gap-1 text-muted-foreground">
-                            <User className="size-3" />
-                            <span>العميل: {contract.customer?.name || '—'}</span>
+                          {/* Dates */}
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <Calendar className="size-3" />
+                            <span>
+                              {isRentContract
+                                ? `${contract.startDate ? format(new Date(contract.startDate), 'yyyy/MM/dd', { locale: ar }) : '—'} — ${contract.endDate ? format(new Date(contract.endDate), 'yyyy/MM/dd', { locale: ar }) : '—'}`
+                                : contract.contractDate
+                                  ? format(new Date(contract.contractDate), 'yyyy/MM/dd HH:mm', { locale: ar })
+                                  : '—'}
+                            </span>
                           </div>
-                          <div className="flex items-center gap-1 text-muted-foreground">
-                            <User className="size-3" />
-                            <span>المالك: {contract.owner?.name || '—'}</span>
+
+                          {/* Commission */}
+                          {contract.commissionAmount != null && contract.commissionAmount > 0 && (
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-muted-foreground flex items-center gap-1">
+                                <Briefcase className="size-3 text-amber-600" />
+                                العمولة ({contract.commissionRate}%)
+                              </span>
+                              <span className="font-medium text-amber-700">
+                                {formatPrice(contract.commissionAmount, contract.commissionCurrency || 'SYP')}
+                              </span>
+                            </div>
+                          )}
+
+                          {/* Amount */}
+                          <div className="flex items-center justify-between pt-2 border-t">
+                            <div className="flex items-center gap-1">
+                              <CreditCard className="size-3 text-muted-foreground" />
+                              <span className="text-xs text-muted-foreground">
+                                {isRentContract ? 'القيمة الشهرية' : 'السعر الإجمالي'}
+                              </span>
+                            </div>
+                            <span className="font-bold text-sm">
+                              {isRentContract
+                                ? (contract.monthlyAmount != null ? formatPrice(contract.monthlyAmount, contract.currency) : '—')
+                                : (contract.totalPrice != null ? formatPrice(contract.totalPrice, contract.totalPriceCurrency || 'SYP') : '—')}
+                            </span>
                           </div>
-                        </div>
 
-                        {/* Dates */}
-                        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <Calendar className="size-3" />
-                          <span>
-                            {format(new Date(contract.startDate), 'yyyy/MM/dd', { locale: ar })} — {format(new Date(contract.endDate), 'yyyy/MM/dd', { locale: ar })}
-                          </span>
-                        </div>
-
-                        {/* Amount */}
-                        <div className="flex items-center justify-between pt-2 border-t">
-                          <div className="flex items-center gap-1">
-                            <CreditCard className="size-3 text-muted-foreground" />
-                            <span className="text-xs text-muted-foreground">القيمة الشهرية</span>
+                          {/* Status + View */}
+                          <div className="flex items-center justify-between gap-2">
+                            <Badge className={CONTRACT_STATUS_COLORS[contract.status]}>
+                              {CONTRACT_STATUS_LABELS[contract.status]}
+                            </Badge>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="gap-1 text-xs"
+                              onClick={() => openDetailView(contract)}
+                            >
+                              <Eye className="size-3" />
+                              عرض
+                            </Button>
                           </div>
-                          <span className="font-bold text-sm">
-                            {formatPrice(contract.monthlyAmount, contract.currency)}
-                          </span>
-                        </div>
-
-                        {/* View Button */}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="w-full gap-1 text-xs"
-                          onClick={() => openDetailView(contract)}
-                        >
-                          <Eye className="size-3" />
-                          عرض التفاصيل
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  </motion.div>
-                ))}
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                  );
+                })}
               </div>
             )}
           </motion.div>
@@ -491,13 +694,13 @@ export default function ContractsPage() {
             transition={{ duration: 0.2 }}
             className="space-y-6"
           >
-            {/* Header with Back button */}
+            {/* Header */}
             <div className="flex items-center gap-4">
               <Button variant="ghost" size="icon" onClick={() => { setView('list'); resetForm(); }}>
                 <ArrowRight className="size-5" />
               </Button>
               <div>
-                <h1 className="text-2xl font-bold">إنشاء عقد إيجار جديد</h1>
+                <h1 className="text-2xl font-bold">إنشاء عقد جديد</h1>
                 <p className="text-sm text-muted-foreground">أدخل بيانات العقد الجديد</p>
               </div>
             </div>
@@ -506,10 +709,19 @@ export default function ContractsPage() {
             <Card>
               <CardContent className="p-6">
                 <div className="grid gap-4">
+                  {/* Contract Type */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label>نوع العقد *</Label>
-                      <Select value={formData.contractType} onValueChange={(v: ContractType) => setFormData({ ...formData, contractType: v })}>
+                      <Label>نوع العملية *</Label>
+                      <Select value={formData.contractType} onValueChange={(v: ContractType) => {
+                        setFormData((prev) => ({
+                          ...prev,
+                          contractType: v,
+                          propertyId: '',
+                          carId: '',
+                          ownerId: '',
+                        }));
+                      }}>
                         <SelectTrigger className="w-full">
                           <SelectValue />
                         </SelectTrigger>
@@ -520,25 +732,10 @@ export default function ContractsPage() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="space-y-2">
-                      <Label>العميل *</Label>
-                      <Select value={formData.customerId} onValueChange={(v) => setFormData({ ...formData, customerId: v })}>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="اختر العميل" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {customers.map((c) => (
-                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
 
-                  {/* Item selection */}
-                  {formData.contractType === 'property' ? (
+                    {/* Property */}
                     <div className="space-y-2">
-                      <Label>العقار *</Label>
+                      <Label>العقار</Label>
                       <Select value={formData.propertyId} onValueChange={(v) => {
                         const prop = properties.find((p) => p.id === v);
                         setFormData({
@@ -549,7 +746,7 @@ export default function ContractsPage() {
                         });
                       }}>
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder="اختر العقار" />
+                          <SelectValue placeholder="اختر العقار (اختياري)" />
                         </SelectTrigger>
                         <SelectContent>
                           {availableProperties.map((p) => (
@@ -560,9 +757,12 @@ export default function ContractsPage() {
                         </SelectContent>
                       </Select>
                     </div>
-                  ) : (
+                  </div>
+
+                  {/* Car + Owner */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label>السيارة *</Label>
+                      <Label>السيارة</Label>
                       <Select value={formData.carId} onValueChange={(v) => {
                         const car = cars.find((c) => c.id === v);
                         setFormData({
@@ -573,7 +773,7 @@ export default function ContractsPage() {
                         });
                       }}>
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder="اختر السيارة" />
+                          <SelectValue placeholder="اختر السيارة (اختياري)" />
                         </SelectTrigger>
                         <SelectContent>
                           {availableCars.map((c) => (
@@ -584,93 +784,306 @@ export default function ContractsPage() {
                         </SelectContent>
                       </Select>
                     </div>
+
+                    <div className="space-y-2">
+                      <Label>المالك *</Label>
+                      <Select value={formData.ownerId} onValueChange={(v) => setFormData({ ...formData, ownerId: v })}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="اختر المالك" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {owners.map((o) => (
+                            <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Broker with inline creation */}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Label className="flex-shrink-0">الوكيل</Label>
+                      <span className="text-xs text-muted-foreground">(اختياري)</span>
+                    </div>
+                    {!showNewBroker ? (
+                      <div className="flex gap-2">
+                        <Select value={formData.brokerId} onValueChange={(v) => {
+                          setFormData({ ...formData, brokerId: v });
+                          const brk = brokers.find((b) => b.id === v);
+                          if (brk && !formData.commissionRate) {
+                            setFormData((prev) => ({ ...prev, commissionRate: brk.defaultCommissionRate?.toString() || '' }));
+                          }
+                        }}>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="اختر الوكيل" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {brokers.filter((b) => b.status === 'active').map((b) => (
+                              <SelectItem key={b.id} value={b.id}>{b.name} — {b.phone}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="shrink-0 gap-1 whitespace-nowrap"
+                          onClick={() => setShowNewBroker(true)}
+                        >
+                          <Plus className="size-3" />
+                          وكيل جديد
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-2 p-3 rounded-lg border bg-accent/30">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium">إضافة وكيل جديد</span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="size-6 p-0"
+                            onClick={() => { setShowNewBroker(false); setNewBroker({ name: '', phone: '', defaultCommissionRate: '' }); }}
+                          >
+                            <XCircle className="size-3" />
+                          </Button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <Input
+                            placeholder="اسم الوكيل"
+                            value={newBroker.name}
+                            onChange={(e) => setNewBroker({ ...newBroker, name: e.target.value })}
+                          />
+                          <Input
+                            placeholder="رقم الهاتف"
+                            value={newBroker.phone}
+                            onChange={(e) => setNewBroker({ ...newBroker, phone: e.target.value })}
+                            dir="ltr"
+                          />
+                          <Input
+                            placeholder="نسبة العمولة %"
+                            type="number"
+                            value={newBroker.defaultCommissionRate}
+                            onChange={(e) => setNewBroker({ ...newBroker, defaultCommissionRate: e.target.value })}
+                            dir="ltr"
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="w-fit gap-1"
+                          disabled={creatingBroker}
+                          onClick={handleCreateBroker}
+                        >
+                          {creatingBroker ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
+                          إضافة وحفظ
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Customer with inline creation */}
+                  <div className="space-y-2">
+                    <Label>العميل *</Label>
+                    {!showNewCustomer ? (
+                      <div className="flex gap-2">
+                        <Select value={formData.customerId} onValueChange={(v) => setFormData({ ...formData, customerId: v })}>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="اختر العميل" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {customers.map((c) => (
+                              <SelectItem key={c.id} value={c.id}>{c.name} — {c.phone}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="shrink-0 gap-1 whitespace-nowrap"
+                          onClick={() => setShowNewCustomer(true)}
+                        >
+                          <Plus className="size-3" />
+                          عميل جديد
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-2 p-3 rounded-lg border bg-accent/30">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium">إضافة عميل جديد</span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="size-6 p-0"
+                            onClick={() => { setShowNewCustomer(false); setNewCustomer({ name: '', phone: '' }); }}
+                          >
+                            <XCircle className="size-3" />
+                          </Button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <Input
+                            placeholder="اسم العميل"
+                            value={newCustomer.name}
+                            onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })}
+                          />
+                          <Input
+                            placeholder="رقم الهاتف"
+                            value={newCustomer.phone}
+                            onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })}
+                            dir="ltr"
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="w-fit gap-1"
+                          disabled={creatingCustomer}
+                          onClick={handleCreateCustomer}
+                        >
+                          {creatingCustomer ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
+                          إضافة وحفظ
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Conditional fields */}
+                  {isRent ? (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>تاريخ البداية *</Label>
+                          <Input type="date" value={formData.startDate} onChange={(e) => setFormData({ ...formData, startDate: e.target.value })} dir="ltr" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>تاريخ النهاية *</Label>
+                          <Input type="date" value={formData.endDate} onChange={(e) => setFormData({ ...formData, endDate: e.target.value })} dir="ltr" />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        <div className="space-y-2 col-span-1">
+                          <Label>القيمة الشهرية *</Label>
+                          <Input type="number" value={formData.monthlyAmount} onChange={(e) => setFormData({ ...formData, monthlyAmount: e.target.value })} placeholder="0" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>العملة</Label>
+                          <Select value={formData.currency} onValueChange={(v: Currency) => setFormData({ ...formData, currency: v })}>
+                            <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {(Object.entries(CURRENCY_LABELS) as [Currency, string][]).map(([key, label]) => (
+                                <SelectItem key={key} value={key}>{label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>عقدة التأمين</Label>
+                          <Input type="number" value={formData.depositAmount} onChange={(e) => setFormData({ ...formData, depositAmount: e.target.value })} placeholder="0" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>عملة التأمين</Label>
+                          <Select value={formData.depositCurrency} onValueChange={(v: Currency) => setFormData({ ...formData, depositCurrency: v })}>
+                            <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {(Object.entries(CURRENCY_LABELS) as [Currency, string][]).map(([key, label]) => (
+                                <SelectItem key={key} value={key}>{label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div className="space-y-2">
+                          <Label>تاريخ العقد *</Label>
+                          <Input type="date" value={formData.contractDate} onChange={(e) => setFormData({ ...formData, contractDate: e.target.value })} dir="ltr" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>وقت العقد</Label>
+                          <Input type="time" value={formData.contractTime} onChange={(e) => setFormData({ ...formData, contractTime: e.target.value })} dir="ltr" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>العملة</Label>
+                          <Select value={formData.totalPriceCurrency} onValueChange={(v: Currency) => setFormData({ ...formData, totalPriceCurrency: v })}>
+                            <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {(Object.entries(CURRENCY_LABELS) as [Currency, string][]).map(([key, label]) => (
+                                <SelectItem key={key} value={key}>{label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>السعر الإجمالي *</Label>
+                        <Input type="number" value={formData.totalPrice} onChange={(e) => setFormData({ ...formData, totalPrice: e.target.value })} placeholder="0" />
+                      </div>
+                    </>
                   )}
 
-                  {/* Owner */}
-                  <div className="space-y-2">
-                    <Label>المالك *</Label>
-                    <Select value={formData.ownerId} onValueChange={(v) => setFormData({ ...formData, ownerId: v })}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="اختر المالك" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {owners.map((o) => (
-                          <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  {/* Commission */}
+                  <Card className="border-dashed">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="flex items-center gap-2 text-base">
+                        <Briefcase className="size-4" />
+                        العمولة
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div className="space-y-2">
+                          <Label>نسبة العمولة %</Label>
+                          <Input
+                            type="number"
+                            step="0.1"
+                            min="0"
+                            max="100"
+                            value={formData.commissionRate}
+                            onChange={(e) => {
+                              const rate = e.target.value;
+n                              let amount = formData.commissionAmount;
+n                              if (rate) {
+n                                const total = isRent
+n                                  ? (Number(formData.monthlyAmount) * monthDiff)
+n                                  : Number(formData.totalPrice);
+n                                amount = (total * Number(rate) / 100).toFixed(0);
+                              }
+n                              setFormData({ ...formData, commissionRate: rate, commissionAmount: amount });
+n                            }}
+                            placeholder="مثال: 2.5"
+                            dir="ltr"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>مبلغ العمولة</Label>
+                          <Input
+                            type="number"
+                            value={formData.commissionAmount}
+                            onChange={(e) => setFormData({ ...formData, commissionAmount: e.target.value })}
+                            placeholder="0"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>عملة العمولة</Label>
+                          <Select value={formData.commissionCurrency} onValueChange={(v: Currency) => setFormData({ ...formData, commissionCurrency: v })}>
+                            <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {(Object.entries(CURRENCY_LABELS) as [Currency, string][]).map(([key, label]) => (
+                                <SelectItem key={key} value={key}>{label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
 
-                  {/* Dates */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>تاريخ البداية *</Label>
-                      <Input
-                        type="date"
-                        value={formData.startDate}
-                        onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                        dir="ltr"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>تاريخ النهاية *</Label>
-                      <Input
-                        type="date"
-                        value={formData.endDate}
-                        onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-                        dir="ltr"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Amounts */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <div className="space-y-2 col-span-1">
-                      <Label>القيمة الشهرية *</Label>
-                      <Input
-                        type="number"
-                        value={formData.monthlyAmount}
-                        onChange={(e) => setFormData({ ...formData, monthlyAmount: e.target.value })}
-                        placeholder="0"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>العملة</Label>
-                      <Select value={formData.currency} onValueChange={(v: Currency) => setFormData({ ...formData, currency: v })}>
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(Object.entries(CURRENCY_LABELS) as [Currency, string][]).map(([key, label]) => (
-                            <SelectItem key={key} value={key}>{label}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>عقدة التأمين</Label>
-                      <Input
-                        type="number"
-                        value={formData.depositAmount}
-                        onChange={(e) => setFormData({ ...formData, depositAmount: e.target.value })}
-                        placeholder="0"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>عملة التأمين</Label>
-                      <Select value={formData.depositCurrency} onValueChange={(v: Currency) => setFormData({ ...formData, depositCurrency: v })}>
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(Object.entries(CURRENCY_LABELS) as [Currency, string][]).map(([key, label]) => (
-                            <SelectItem key={key} value={key}>{label}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
+                  {/* Notes */}
                   <div className="space-y-2">
                     <Label>ملاحظات</Label>
                     <Textarea
@@ -701,7 +1114,7 @@ export default function ContractsPage() {
               </CardHeader>
               <CardContent>
                 <MediaUploader
-                  entityType={formData.contractType}
+                  entityType={formData.propertyId ? 'property' : 'car'}
                   entityId={undefined}
                 />
               </CardContent>
@@ -727,7 +1140,7 @@ export default function ContractsPage() {
             transition={{ duration: 0.2 }}
             className="space-y-6"
           >
-            {/* Header with Back button */}
+            {/* Header */}
             <div className="flex items-center gap-4">
               <Button variant="ghost" size="icon" onClick={() => setView('list')}>
                 <ArrowRight className="size-5" />
@@ -735,20 +1148,18 @@ export default function ContractsPage() {
               <div className="flex items-center gap-3 flex-1">
                 <div>
                   <h1 className="text-2xl font-bold flex items-center gap-2">
-                    {selectedContract.contractType === 'property' ? (
-                      <Building2 className="size-5" />
-                    ) : (
-                      <Car className="size-5" />
-                    )}
+                    <Handshake className="size-5" />
                     عقد #{selectedContract.contractNumber}
                   </h1>
                   <div className="flex items-center gap-2 mt-1">
-                    <p className="text-sm text-muted-foreground">
+                    <Badge className={CONTRACT_TYPE_COLORS[selectedContract.contractType]}>
                       {CONTRACT_TYPE_LABELS[selectedContract.contractType]}
-                    </p>
+                    </Badge>
                     <Badge className={CONTRACT_STATUS_COLORS[selectedContract.status]}>
                       {CONTRACT_STATUS_LABELS[selectedContract.status]}
                     </Badge>
+                    {selectedContract.property && <Badge variant="outline"><Building2 className="size-3 inline ml-1" />{selectedContract.property.propertyType}</Badge>}
+                    {selectedContract.car && <Badge variant="outline"><Car className="size-3 inline ml-1" />{selectedContract.car.make} {selectedContract.car.model}</Badge>}
                   </div>
                 </div>
               </div>
@@ -776,31 +1187,69 @@ export default function ContractsPage() {
                       <span className="text-sm text-muted-foreground">المالك</span>
                       <span className="text-sm">{selectedContract.owner?.name || '—'}</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">تاريخ البداية</span>
-                      <span className="text-sm">
-                        {format(new Date(selectedContract.startDate), 'yyyy/MM/dd', { locale: ar })}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">تاريخ النهاية</span>
-                      <span className="text-sm">
-                        {format(new Date(selectedContract.endDate), 'yyyy/MM/dd', { locale: ar })}
-                      </span>
-                    </div>
+                    {selectedContract.broker && (
+                      <div className="flex justify-between">
+                        <span className="text-sm text-muted-foreground">الوكيل</span>
+                        <span className="text-sm flex items-center gap-1">
+                          <Briefcase className="size-3.5 text-primary" />
+                          {selectedContract.broker.name}
+                        </span>
+                      </div>
+                    )}
+                    {selectedContract.contractDate ? (
+                      <div className="flex justify-between">
+                        <span className="text-sm text-muted-foreground">تاريخ العقد</span>
+                        <span className="text-sm">
+                          {format(new Date(selectedContract.contractDate), 'yyyy/MM/dd HH:mm', { locale: ar })}
+                        </span>
+                      </div>
+                    ) : selectedContract.startDate ? (
+                      <div className="flex justify-between">
+                        <span className="text-sm text-muted-foreground">تاريخ البداية</span>
+                        <span className="text-sm">
+                          {format(new Date(selectedContract.startDate), 'yyyy/MM/dd', { locale: ar })}
+                        </span>
+                      </div>
+                    ) : null}
+                    {selectedContract.endDate && (
+                      <div className="flex justify-between">
+                        <span className="text-sm text-muted-foreground">تاريخ النهاية</span>
+                        <span className="text-sm">
+                          {format(new Date(selectedContract.endDate), 'yyyy/MM/dd', { locale: ar })}
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <div className="space-y-4">
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">القيمة الشهرية</span>
-                      <span className="text-sm font-bold">
-                        {formatPrice(selectedContract.monthlyAmount, selectedContract.currency)}
-                      </span>
-                    </div>
+                    {selectedContract.monthlyAmount != null && selectedContract.monthlyAmount > 0 && (
+                      <div className="flex justify-between">
+                        <span className="text-sm text-muted-foreground">القيمة الشهرية</span>
+                        <span className="text-sm font-bold">
+                          {formatPrice(selectedContract.monthlyAmount, selectedContract.currency)}
+                        </span>
+                      </div>
+                    )}
+                    {selectedContract.totalPrice != null && selectedContract.totalPrice > 0 && (
+                      <div className="flex justify-between">
+                        <span className="text-sm text-muted-foreground">السعر الإجمالي</span>
+                        <span className="text-sm font-bold">
+                          {formatPrice(selectedContract.totalPrice, selectedContract.totalPriceCurrency || 'SYP')}
+                        </span>
+                      </div>
+                    )}
                     {selectedContract.depositAmount > 0 && (
                       <div className="flex justify-between">
                         <span className="text-sm text-muted-foreground">عقدة التأمين</span>
                         <span className="text-sm">
                           {formatPrice(selectedContract.depositAmount, selectedContract.depositCurrency)}
+                        </span>
+                      </div>
+                    )}
+                    {selectedContract.commissionRate != null && selectedContract.commissionAmount != null && selectedContract.commissionAmount > 0 && (
+                      <div className="flex justify-between">
+                        <span className="text-sm text-muted-foreground">العمولة ({selectedContract.commissionRate}%)</span>
+                        <span className="text-sm font-bold text-amber-600">
+                          {formatPrice(selectedContract.commissionAmount, selectedContract.commissionCurrency || 'SYP')}
                         </span>
                       </div>
                     )}
@@ -816,38 +1265,40 @@ export default function ContractsPage() {
               </CardContent>
             </Card>
 
-            {/* Payment Schedule */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <CreditCard className="size-4" />
-                  جدول الدفعات
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {selectedContract.payments && selectedContract.payments.length > 0 ? (
-                  <div className="space-y-2 max-h-96 overflow-y-auto">
-                    {selectedContract.payments.map((payment: Payment) => (
-                      <div key={payment.id} className="flex items-center justify-between p-3 rounded-lg border text-sm">
-                        <div>
-                          <span className="font-medium">{formatPrice(payment.amount, payment.currency)}</span>
-                          <span className="text-xs text-muted-foreground mr-2">
-                            {format(new Date(payment.dueDate), 'yyyy/MM/dd', { locale: ar })}
-                          </span>
+            {/* Payment Schedule - only for rent */}
+            {selectedContract.contractType === 'rent' && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <CreditCard className="size-4" />
+                    جدول الدفعات
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {selectedContract.payments && selectedContract.payments.length > 0 ? (
+                    <div className="space-y-2 max-h-96 overflow-y-auto">
+                      {selectedContract.payments.map((payment: Payment) => (
+                        <div key={payment.id} className="flex items-center justify-between p-3 rounded-lg border text-sm">
+                          <div>
+                            <span className="font-medium">{formatPrice(payment.amount, payment.currency)}</span>
+                            <span className="text-xs text-muted-foreground mr-2">
+                              {format(new Date(payment.dueDate), 'yyyy/MM/dd', { locale: ar })}
+                            </span>
+                          </div>
+                          <Badge className={PAYMENT_STATUS_COLORS[payment.status]}>
+                            {PAYMENT_STATUS_LABELS[payment.status]}
+                          </Badge>
                         </div>
-                        <Badge className={PAYMENT_STATUS_COLORS[payment.status]}>
-                          {PAYMENT_STATUS_LABELS[payment.status]}
-                        </Badge>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground text-center py-4">
-                    لا توجد مدفوعات مسجلة لهذا العقد
-                  </p>
-                )}
-              </CardContent>
-            </Card>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      لا توجد مدفوعات مسجلة لهذا العقد
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
 
             {/* Documents */}
             <Card>

@@ -3,17 +3,24 @@ import { db } from '@/lib/db';
 import { z } from 'zod';
 
 const contractCreateSchema = z.object({
-  contractType: z.enum(['property', 'car']),
+  contractType: z.enum(['sell', 'buy', 'rent']),
   propertyId: z.string().optional().nullable(),
   carId: z.string().optional().nullable(),
   customerId: z.string().min(1, 'العميل مطلوب'),
   ownerId: z.string().min(1, 'المالك مطلوب'),
-  startDate: z.string().min(1, 'تاريخ البداية مطلوب'),
-  endDate: z.string().min(1, 'تاريخ النهاية مطلوب'),
-  monthlyAmount: z.number().min(0, 'المبلغ الشهري مطلوب'),
+  contractDate: z.string().optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+  monthlyAmount: z.number().min(0).optional(),
   currency: z.enum(['SYP', 'USD']).default('SYP'),
   depositAmount: z.number().min(0).default(0),
   depositCurrency: z.enum(['SYP', 'USD']).default('SYP'),
+  totalPrice: z.number().min(0).optional(),
+  totalPriceCurrency: z.enum(['SYP', 'USD']).default('SYP'),
+  brokerId: z.string().optional().nullable(),
+  commissionRate: z.number().min(0).optional().nullable(),
+  commissionAmount: z.number().min(0).optional().nullable(),
+  commissionCurrency: z.enum(['SYP', 'USD']).optional().default('SYP'),
   notes: z.string().optional().nullable(),
   status: z.enum(['active', 'expired', 'cancelled']).default('active'),
 });
@@ -37,6 +44,7 @@ export async function GET(request: NextRequest) {
       include: {
         customer: { select: { id: true, name: true, phone: true } },
         owner: { select: { id: true, name: true, phone: true } },
+        broker: { select: { id: true, name: true, phone: true, defaultCommissionRate: true } },
         property: { select: { id: true, title: true, propertyType: true } },
         car: { select: { id: true, title: true, make: true, model: true } },
         payments: { orderBy: { dueDate: 'asc' } },
@@ -59,21 +67,39 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validated = contractCreateSchema.parse(body);
 
-    // Validate that either propertyId or carId is set based on contractType
-    if (validated.contractType === 'property' && !validated.propertyId) {
-      return NextResponse.json(
-        { error: 'يجب تحديد العقار لعقود العقارات' },
-        { status: 400 }
-      );
+    // Conditional validation based on contract type
+    if (validated.contractType === 'rent') {
+      if (!validated.startDate) {
+        return NextResponse.json({ error: 'تاريخ البداية مطلوب لعقود الإيجار' }, { status: 400 });
+      }
+      if (!validated.endDate) {
+        return NextResponse.json({ error: 'تاريخ النهاية مطلوب لعقود الإيجار' }, { status: 400 });
+      }
+      if (validated.monthlyAmount === undefined || validated.monthlyAmount === null) {
+        return NextResponse.json({ error: 'المبلغ الشهري مطلوب لعقود الإيجار' }, { status: 400 });
+      }
+    } else {
+      // sell or buy
+      if (!validated.contractDate) {
+        return NextResponse.json({ error: 'تاريخ العقد مطلوب' }, { status: 400 });
+      }
+      if (validated.totalPrice === undefined || validated.totalPrice === null) {
+        return NextResponse.json({ error: 'السعر الإجمالي مطلوب' }, { status: 400 });
+      }
     }
-    if (validated.contractType === 'car' && !validated.carId) {
+
+    // Validate that either propertyId or carId is set
+    if (!validated.propertyId && !validated.carId) {
       return NextResponse.json(
-        { error: 'يجب تحديد السيارة لعقود السيارات' },
+        { error: 'يجب تحديد العقار أو السيارة' },
         { status: 400 }
       );
     }
 
     const contractNumber = `CTR-${Date.now()}`;
+
+    // Determine item status based on contract type
+    const newItemStatus = (validated.contractType === 'rent') ? 'rented' : 'sold';
 
     const contract = await db.rentalContract.create({
       data: {
@@ -83,34 +109,42 @@ export async function POST(request: NextRequest) {
         carId: validated.carId,
         customerId: validated.customerId,
         ownerId: validated.ownerId,
-        startDate: new Date(validated.startDate),
-        endDate: new Date(validated.endDate),
-        monthlyAmount: validated.monthlyAmount,
+        brokerId: validated.brokerId || null,
+        contractDate: validated.contractDate ? new Date(validated.contractDate) : null,
+        startDate: validated.startDate ? new Date(validated.startDate) : null,
+        endDate: validated.endDate ? new Date(validated.endDate) : null,
+        monthlyAmount: validated.monthlyAmount ?? null,
         currency: validated.currency,
         depositAmount: validated.depositAmount,
         depositCurrency: validated.depositCurrency,
+        totalPrice: validated.totalPrice ?? null,
+        totalPriceCurrency: validated.totalPriceCurrency,
+        commissionRate: validated.commissionRate ?? null,
+        commissionAmount: validated.commissionAmount ?? null,
+        commissionCurrency: validated.commissionCurrency,
         notes: validated.notes,
         status: validated.status,
       },
       include: {
         customer: { select: { id: true, name: true, phone: true } },
         owner: { select: { id: true, name: true, phone: true } },
+        broker: { select: { id: true, name: true, phone: true, defaultCommissionRate: true } },
         property: { select: { id: true, title: true } },
         car: { select: { id: true, title: true } },
       },
     });
 
-    // Update item status to rented
+    // Update item status
     if (validated.propertyId) {
       await db.property.update({
         where: { id: validated.propertyId },
-        data: { status: 'rented' },
+        data: { status: newItemStatus },
       });
     }
     if (validated.carId) {
       await db.car.update({
         where: { id: validated.carId },
-        data: { status: 'rented' },
+        data: { status: newItemStatus },
       });
     }
 
