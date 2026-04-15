@@ -11,6 +11,7 @@ import {
   Eye,
   Filter,
   ImageIcon,
+  Film,
   ChevronLeft,
   ChevronRight,
   Gauge,
@@ -634,25 +635,29 @@ export default function CarsPage() {
           </CardContent>
         </Card>
 
-        {/* Media Upload Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">الصور والفيديو</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <MediaUploader entityType="car" entityId={editingCar?.id} />
-          </CardContent>
-        </Card>
+        {/* Media Upload Card - only shown when editing an existing car */}
+        {editingCar && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">الصور والفيديو</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <MediaUploader entityType="car" entityId={editingCar.id} />
+            </CardContent>
+          </Card>
+        )}
 
-        {/* Document Upload Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">الوثائق</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <DocumentUploader entityType="car" entityId={editingCar?.id} />
-          </CardContent>
-        </Card>
+        {/* Document Upload Card - only shown when editing an existing car */}
+        {editingCar && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">الوثائق</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <DocumentUploader entityType="car" entityId={editingCar.id} />
+            </CardContent>
+          </Card>
+        )}
 
         {/* Action Buttons */}
         <div className="flex gap-3">
@@ -684,20 +689,29 @@ export default function CarsPage() {
           </div>
         </div>
 
-        {/* Image Gallery */}
+        {/* Media Gallery */}
         {selectedCar.media && selectedCar.media.length > 0 && (
           <Card>
             <CardContent className="p-6">
               <div className="space-y-3">
                 <div className="relative h-64 sm:h-80 rounded-lg overflow-hidden bg-muted">
-                  <img
-                    src={selectedCar.media[currentImageIndex].filePath}
-                    alt={selectedCar.title}
-                    className="w-full h-full object-contain"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
-                    }}
-                  />
+                  {selectedCar.media[currentImageIndex].fileType === 'video' ? (
+                    <video
+                      src={selectedCar.media[currentImageIndex].filePath}
+                      controls
+                      autoPlay
+                      className="w-full h-full object-contain"
+                    />
+                  ) : (
+                    <img
+                      src={selectedCar.media[currentImageIndex].filePath}
+                      alt={selectedCar.title}
+                      className="w-full h-full object-contain"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
+                      }}
+                    />
+                  )}
                   {selectedCar.media.length > 1 && (
                     <>
                       <Button
@@ -726,12 +740,28 @@ export default function CarsPage() {
                   {selectedCar.media.map((m, idx) => (
                     <div
                       key={m.id}
-                      className={`w-16 h-16 rounded-md overflow-hidden cursor-pointer border-2 shrink-0 ${
+                      className={`relative w-16 h-16 rounded-md overflow-hidden cursor-pointer border-2 shrink-0 ${
                         idx === currentImageIndex ? 'border-primary' : 'border-transparent'
                       }`}
                       onClick={() => setCurrentImageIndex(idx)}
                     >
-                      <img src={m.filePath} alt="" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER_IMG; }} />
+                      {m.fileType === 'video' ? (
+                        <video
+                          src={m.filePath}
+                          className="w-full h-full object-cover"
+                          muted
+                          preload="metadata"
+                        />
+                      ) : (
+                        <img src={m.filePath} alt="" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER_IMG; }} />
+                      )}
+                      {m.fileType === 'video' && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                          <div className="size-6 rounded-full bg-white/90 flex items-center justify-center">
+                            <Film className="size-3 text-black" />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

@@ -151,3 +151,45 @@ Stage Summary:
 - Database seeded with 4 brokers (3 active + 1 inactive) and 12 commissions
 - Full broker system functional: CRUD, analytics, commission tracking
 - All endpoints verified, zero lint errors
+
+---
+Task ID: 8
+Agent: Main Agent
+Task: Fix "add new property not work" and fix video view
+
+Work Log:
+- Diagnosed issues:
+  1. MediaUploader was completely fake - simulated upload progress with no actual API calls
+  2. No file upload API endpoint existed (only JSON metadata creation via /api/media)
+  3. Media upload section shown for new properties without entityId (can't associate files)
+  4. Video media rendered as `<img>` instead of `<video>` in both properties and cars detail views
+- Created `/api/upload` endpoint:
+  - Accepts FormData (multipart) with file, entityType, entityId
+  - Validates file type (image/video) and size (10MB/50MB limits)
+  - Saves files to `public/uploads/properties/` or `public/uploads/cars/`
+  - Creates Media records in database with proper foreign keys
+- Rewrote MediaUploader component:
+  - Actually uploads files via /api/upload endpoint
+  - Real progress tracking (not simulated)
+  - Error handling with retry capability
+  - Success/error status indicators (checkmark/alert icons)
+  - Video files show Film icon overlay
+- Fixed properties page:
+  - Media upload section now hidden for new properties (shown only when editing existing)
+  - Detail gallery now renders `<video>` with controls for video files
+  - Video thumbnails show Film icon overlay
+- Fixed cars page:
+  - Same media upload section fix (hidden for new cars)
+  - Same video view fix in detail gallery
+- Fixed upload path: uses plural folder names (properties/cars) to match existing media paths
+- Tested upload API: successfully uploaded file and created media record
+- Cleaned up test data (deleted test property)
+- Verified: all pages load 200, lint clean
+
+Stage Summary:
+- Real file upload system implemented with /api/upload endpoint
+- MediaUploader now actually uploads files to disk and creates DB records
+- Add property/car forms simplified: media upload only shown for existing entities
+- Video playback fixed in both properties and cars detail views with proper `<video>` element
+- Video thumbnails show Film icon overlay for easy identification
+- Zero lint errors

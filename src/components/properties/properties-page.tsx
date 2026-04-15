@@ -16,6 +16,7 @@ import {
   Maximize,
   Filter,
   ImageIcon,
+  Film,
   ChevronLeft,
   ChevronRight,
   ArrowRight,
@@ -739,31 +740,35 @@ export default function PropertiesPage() {
               </CardContent>
             </Card>
 
-            {/* Media Upload Section */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <ImageIcon className="size-5" />
-                  الصور والفيديو
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <MediaUploader entityType="property" entityId={editingProperty?.id} />
-              </CardContent>
-            </Card>
+            {/* Media Upload Section - only shown when editing an existing property */}
+            {editingProperty && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <ImageIcon className="size-5" />
+                    الصور والفيديو
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <MediaUploader entityType="property" entityId={editingProperty.id} />
+                </CardContent>
+              </Card>
+            )}
 
-            {/* Documents Upload Section */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="size-5" />
-                  الوثائق
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <DocumentUploader entityType="property" entityId={editingProperty?.id} />
-              </CardContent>
-            </Card>
+            {/* Documents Upload Section - only shown when editing an existing property */}
+            {editingProperty && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <FileText className="size-5" />
+                    الوثائق
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <DocumentUploader entityType="property" entityId={editingProperty.id} />
+                </CardContent>
+              </Card>
+            )}
 
             {/* Action Buttons */}
             <div className="flex gap-3">
@@ -825,20 +830,32 @@ export default function PropertiesPage() {
               </div>
             </div>
 
-            {/* Image Gallery */}
+            {/* Media Gallery */}
             {selectedProperty.media && selectedProperty.media.length > 0 && (
               <Card>
                 <CardContent className="p-4">
                   <div className="space-y-3">
                     <div className="relative h-64 sm:h-80 rounded-lg overflow-hidden bg-muted">
-                      <img
-                        src={selectedProperty.media[currentImageIndex].filePath}
-                        alt={selectedProperty.title}
-                        className="w-full h-full object-contain"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
-                        }}
-                      />
+                      {selectedProperty.media[currentImageIndex].fileType === 'video' ? (
+                        <video
+                          src={selectedProperty.media[currentImageIndex].filePath}
+                          controls
+                          autoPlay
+                          className="w-full h-full object-contain"
+                          onError={(e) => {
+                            (e.target as HTMLVideoElement).poster = PLACEHOLDER_IMG;
+                          }}
+                        />
+                      ) : (
+                        <img
+                          src={selectedProperty.media[currentImageIndex].filePath}
+                          alt={selectedProperty.title}
+                          className="w-full h-full object-contain"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
+                          }}
+                        />
+                      )}
                       {selectedProperty.media.length > 1 && (
                         <>
                           <Button
@@ -867,19 +884,35 @@ export default function PropertiesPage() {
                       {selectedProperty.media.map((m, idx) => (
                         <div
                           key={m.id}
-                          className={`w-16 h-16 rounded-md overflow-hidden cursor-pointer border-2 shrink-0 ${
+                          className={`relative w-16 h-16 rounded-md overflow-hidden cursor-pointer border-2 shrink-0 ${
                             idx === currentImageIndex ? 'border-primary' : 'border-transparent'
                           }`}
                           onClick={() => setCurrentImageIndex(idx)}
                         >
-                          <img
-                            src={m.filePath}
-                            alt=""
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
-                            }}
-                          />
+                          {m.fileType === 'video' ? (
+                            <video
+                              src={m.filePath}
+                              className="w-full h-full object-cover"
+                              muted
+                              preload="metadata"
+                            />
+                          ) : (
+                            <img
+                              src={m.filePath}
+                              alt=""
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
+                              }}
+                            />
+                          )}
+                          {m.fileType === 'video' && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                              <div className="size-6 rounded-full bg-white/90 flex items-center justify-center">
+                                <Film className="size-3 text-black" />
+                              </div>
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>

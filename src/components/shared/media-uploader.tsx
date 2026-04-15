@@ -2,7 +2,7 @@
 
 import React, { useCallback, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Upload, X, ImageIcon, Film, Loader2 } from 'lucide-react';
+import { Upload, X, ImageIcon, Film, Loader2, Check, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
@@ -17,6 +17,8 @@ interface UploadedFile {
   progress: number;
   status: 'uploading' | 'done' | 'error';
   serverPath?: string;
+  error?: string;
+  mediaId?: string;
 }
 
 interface MediaUploaderProps {
@@ -46,22 +48,112 @@ export function MediaUploader({
   const isImage = (file: File) => file.type.startsWith('image/');
   const isVideo = (file: File) => file.type.startsWith('video/');
 
-  const simulateUpload = useCallback(async (fileId: string) => {
-    // Simulate progress
-    for (let progress = 0; progress <= 100; progress += 20) {
-      await new Promise((resolve) => setTimeout(resolve, 200));
+  const uploadFile = useCallback(async (fileData: UploadedFile) => {
+    if (!entityId) {
+      // No entity ID yet - mark as pending (files will be uploaded after entity creation)
       setFiles((prev) =>
-        prev.map((f) => (f.id === fileId ? { ...f, progress } : f))
+        prev.map((f) =>
+          f.id === fileData.id
+            ? { ...f, status: 'done' as const, progress: 100, error: undefined }
+            : f
+        )
       );
+      return;
     }
 
-    // Mark as done
-    setFiles((prev) =>
-      prev.map((f) =>
-        f.id === fileId ? { ...f, status: 'done' as const, progress: 100 } : f
-      )
-    );
-  }, []);
+    try {
+      const formData = new FormData();
+      formData.append('file', fileData.file);
+      formData.append('entityType', entityType);
+      formData.append('entityId', entityId);
+
+      // Simulate progress while uploading
+      let progress = 10;
+      const progressInterval = setInterval(() => {
+        progress = Math.min(progress + Math.random() * 15, 90);
+        setFiles((prev) =>
+          prev.map((f) => (f.id === fileData.id ? { ...f, progress } : f))
+        );
+      }, 200);
+
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      clearInterval(progressInterval);
+
+      if (res.ok) {
+        const data = await res.json();
+        setFiles((prev) =>
+          prev.map((f) =>
+            f.id === fileData.id
+              ? {
+                  ...f,
+                  status: 'done' as const,
+                  progress: 100,
+                  serverPath: data.data.filePath,
+                  mediaId: data.data.id,
+                }
+              : f
+          )
+        );
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setFiles((prev) =>
+          prev.map((f) =>
+            f.id === fileData.id
+              ? { ...f, status: 'error' as const, error: err.error || 'فشل في رفع الملف' }
+              : f
+          )
+        );
+        toast({
+          title: 'فشل في رفع الملف',
+          description: err.error || 'حدث خطأ أثناء رفع الملف',
+          variant: 'destructive',
+        });
+      }
+    } catch {
+      setFiles((prev) =>
+        prev.map((f) =>
+          f.id === fileData.id
+            ? { ...f, status: 'error' as const, error: 'خطأ في الاتصال' }
+            : f
+        )
+      );
+      toast({
+        title: 'فشل في رفع الملف',
+        description: 'تأكد من اتصالك بالإنترنت وحاول مرة أخرى',
+        variant: 'destructive',
+      });
+    }
+  }, [entityId, entityType, toast]);
+
+  // Upload pending files when entityId becomes available
+  const prevEntityIdRef = useRef(entityId);
+  React.useEffect(() => {
+    if (entityId && prevEntityIdRef.current !== entityId) {
+      prevEntityIdRef.current = entityId;
+      // Upload any pending files
+      setFiles((prev) => {
+        const pendingFiles = prev.filter(
+          (f) => f.status === 'done' && !f.mediaId
+        );
+        if (pendingFiles.length > 0) {
+          pendingFiles.forEach((f) => {
+            // Reset status and upload
+            setFiles((current) =>
+              current.map((cf) =>
+                cf.id === f.id ? { ...cf, status: 'uploading' as const, progress: 0 } : cf
+              )
+            );
+            uploadFile({ ...f, status: 'uploading', progress: 0 });
+          });
+        }
+        return prev;
+      });
+    }
+  }, [entityId, uploadFile]);
 
   const processFiles = useCallback(
     (incoming: FileList | File[]) => {
@@ -92,12 +184,12 @@ export function MediaUploader({
 
       setFiles((prev) => [...prev, ...newFiles]);
 
-      // Simulate upload for each file
+      // Upload each file
       newFiles.forEach((newFile) => {
-        simulateUpload(newFile.id);
+        uploadFile(newFile);
       });
     },
-    [files.length, maxFiles, toast, simulateUpload]
+    [files.length, maxFiles, toast, uploadFile]
   );
 
   const handleDrop = useCallback(
@@ -130,15 +222,40 @@ export function MediaUploader({
   );
 
   const removeFile = useCallback(
-    (fileId: string) => {
+    async (fileId: string) => {
       setFiles((prev) => {
         const file = prev.find((f) => f.id === fileId);
         if (file?.preview) URL.revokeObjectURL(file.preview);
         return prev.filter((f) => f.id !== fileId);
       });
+
+      // Delete from server if already uploaded
+      const file = files.find((f) => f.id === fileId);
+      if (file?.mediaId) {
+        try {
+          await fetch(`/api/media/${file.mediaId}`, { method: 'DELETE' });
+        } catch {
+          // Ignore delete errors
+        }
+      }
+
       onRemove?.(fileId);
     },
-    [onRemove]
+    [files, onRemove]
+  );
+
+  const retryUpload = useCallback(
+    (fileId: string) => {
+      const file = files.find((f) => f.id === fileId);
+      if (!file) return;
+      setFiles((prev) =>
+        prev.map((f) =>
+          f.id === fileId ? { ...f, status: 'uploading' as const, progress: 0, error: undefined } : f
+        )
+      );
+      uploadFile({ ...file, status: 'uploading', progress: 0 });
+    },
+    [files, uploadFile]
   );
 
   return (
@@ -204,9 +321,24 @@ export function MediaUploader({
                     alt={file.file.name}
                     className="size-full object-cover"
                   />
+                ) : file.type === 'video' ? (
+                  <div className="flex size-full items-center justify-center bg-black/10">
+                    {file.preview ? (
+                      <video src={file.preview} className="size-full object-cover" muted />
+                    ) : (
+                      <Film className="size-8 text-muted-foreground/50" />
+                    )}
+                    {!file.preview && (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="size-10 rounded-full bg-black/50 flex items-center justify-center">
+                          <Film className="size-5 text-white" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 ) : (
                   <div className="flex size-full items-center justify-center">
-                    <Film className="size-8 text-muted-foreground/50" />
+                    <ImageIcon className="size-8 text-muted-foreground/50" />
                   </div>
                 )}
 
@@ -227,22 +359,47 @@ export function MediaUploader({
                   <X className="size-3" />
                 </Button>
 
-                {/* Progress Bar */}
+                {/* Status indicators */}
                 {file.status === 'uploading' && (
-                  <div className="absolute bottom-0 inset-x-0 p-1.5">
-                    <Progress value={file.progress} className="h-1" />
+                  <>
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                      <Loader2 className="size-6 text-white animate-spin" />
+                    </div>
+                    <div className="absolute bottom-0 inset-x-0 p-1.5">
+                      <Progress value={file.progress} className="h-1" />
+                    </div>
+                  </>
+                )}
+
+                {file.status === 'done' && (
+                  <div className="absolute top-1 right-1 size-5 rounded-full bg-emerald-500 flex items-center justify-center">
+                    <Check className="size-3 text-white" />
                   </div>
                 )}
 
-                {/* Loading spinner */}
-                {file.status === 'uploading' && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                    <Loader2 className="size-6 text-white animate-spin" />
-                  </div>
+                {file.status === 'error' && (
+                  <>
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        className="gap-1 text-xs"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          retryUpload(file.id);
+                        }}
+                      >
+                        <AlertCircle className="size-3" />
+                        إعادة المحاولة
+                      </Button>
+                    </div>
+                  </>
                 )}
 
-                {/* File size label */}
-                <div className="absolute bottom-1 right-1 text-[10px] text-white/80 bg-black/40 rounded px-1">
+                {/* File info */}
+                <div className="absolute bottom-1 right-1 text-[10px] text-white/80 bg-black/40 rounded px-1 flex items-center gap-1">
+                  {file.type === 'video' && <Film className="size-2" />}
                   {(file.file.size / 1024 / 1024).toFixed(1)} MB
                 </div>
               </motion.div>
@@ -254,7 +411,7 @@ export function MediaUploader({
       {/* Files Count */}
       {files.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          {files.filter((f) => f.status === 'done').length} من {files.length} ملفات تم رفعها
+          {files.filter((f) => f.status === 'done' && f.mediaId).length} من {files.length} ملفات تم رفعها بنجاح
         </p>
       )}
     </div>
