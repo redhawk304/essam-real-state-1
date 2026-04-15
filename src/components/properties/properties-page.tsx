@@ -66,7 +66,7 @@ const pageVariants = {
 };
 
 export default function PropertiesPage() {
-  const { navigationTarget, clearNavigationTarget } = useAppStore();
+  const { navigationTarget, clearNavigationTarget, pendingAction, setPendingAction } = useAppStore();
   const [view, setView] = useState<'list' | 'form' | 'detail'>('list');
   const [properties, setProperties] = useState<Property[]>([]);
   const [owners, setOwners] = useState<Owner[]>([]);
@@ -162,6 +162,14 @@ export default function PropertiesPage() {
       }
     }
   }, [navigationTarget, properties, clearNavigationTarget]);
+
+  // Handle pending action (e.g. "add" from dashboard quick actions)
+  useEffect(() => {
+    if (pendingAction && pendingAction.page === 'properties' && pendingAction.action === 'add') {
+      openAddForm();
+      setPendingAction(null);
+    }
+  }, [pendingAction, setPendingAction]);
 
   // Filtered properties
   const filteredProperties = properties.filter((p) => {

@@ -383,7 +383,7 @@ export default function ContractsPage() {
   };
 
   // Handle cross-page navigation to open a specific contract detail
-  const { navigationTarget, clearNavigationTarget } = useAppStore();
+  const { navigationTarget, clearNavigationTarget, pendingAction, setPendingAction } = useAppStore();
   useEffect(() => {
     if (navigationTarget && navigationTarget.page === 'contracts' && navigationTarget.detailId) {
       const contractId = navigationTarget.detailId;
@@ -410,6 +410,15 @@ export default function ContractsPage() {
       clearNavigationTarget();
     }
   }, [navigationTarget, contracts, clearNavigationTarget]);
+
+  // Handle pending action (e.g. "add" from dashboard quick actions)
+  useEffect(() => {
+    if (pendingAction && pendingAction.page === 'contracts' && pendingAction.action === 'add') {
+      resetForm();
+      setView('form');
+      setPendingAction(null);
+    }
+  }, [pendingAction, setPendingAction]);
 
   const handleSubmit = async () => {
     const isRent = formData.contractType === 'rent';

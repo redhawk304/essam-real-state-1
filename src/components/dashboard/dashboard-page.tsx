@@ -44,7 +44,7 @@ const cardVariants = {
 };
 
 export default function DashboardPage() {
-  const { setActivePage } = useAppStore();
+  const { setActivePage, setPendingAction } = useAppStore();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentContracts, setRecentContracts] = useState<RentalContract[]>([]);
   const [recentPayments, setRecentPayments] = useState<Payment[]>([]);
@@ -271,7 +271,10 @@ export default function DashboardPage() {
           <CardContent>
             <div className="flex flex-wrap gap-3">
               <Button
-                onClick={() => setActivePage('properties')}
+                onClick={() => {
+                  setPendingAction({ page: 'properties', action: 'add' });
+                  setActivePage('properties');
+                }}
                 className="gap-2"
               >
                 <Plus className="size-4" />
@@ -279,7 +282,10 @@ export default function DashboardPage() {
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => setActivePage('cars')}
+                onClick={() => {
+                  setPendingAction({ page: 'cars', action: 'add' });
+                  setActivePage('cars');
+                }}
                 className="gap-2"
               >
                 <Plus className="size-4" />
@@ -287,7 +293,10 @@ export default function DashboardPage() {
               </Button>
               <Button
                 variant="outline"
-                onClick={() => setActivePage('contracts')}
+                onClick={() => {
+                  setPendingAction({ page: 'contracts', action: 'add' });
+                  setActivePage('contracts');
+                }}
                 className="gap-2"
               >
                 <Plus className="size-4" />

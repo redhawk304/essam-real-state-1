@@ -43,10 +43,12 @@ import {
 } from '@/lib/constants';
 import type { Payment, PaymentStatus, Currency, RentalContract } from '@/lib/types';
 import { toast } from 'sonner';
+import { useAppStore } from '@/store/app-store';
 import { format, isPast, parseISO } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
 export default function PaymentsPage() {
+  const { pendingAction, setPendingAction } = useAppStore();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [contracts, setContracts] = useState<RentalContract[]>([]);
   const [loading, setLoading] = useState(true);
@@ -125,6 +127,15 @@ export default function PaymentsPage() {
       notes: '',
     });
   };
+
+  // Handle pending action (e.g. "add" from dashboard quick actions)
+  useEffect(() => {
+    if (pendingAction && pendingAction.page === 'payments' && pendingAction.action === 'add') {
+      resetForm();
+      setShowAddDialog(true);
+      setPendingAction(null);
+    }
+  }, [pendingAction, setPendingAction]);
 
   const handleSubmit = async () => {
     if (!formData.contractId || !formData.amount || !formData.dueDate) {

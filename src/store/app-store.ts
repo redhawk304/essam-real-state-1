@@ -9,6 +9,12 @@ export interface NavigationTarget {
   entityType?: string;
 }
 
+/** Signal to open the "add new" form when navigating to a page */
+export interface PendingAction {
+  page: PageId;
+  action: 'add';
+}
+
 export interface AppSettingsData {
   companyName: string;
   companyNameEn: string;
@@ -29,6 +35,9 @@ interface AppState {
   navigationTarget: NavigationTarget | null;
   navigateToDetail: (target: NavigationTarget) => void;
   clearNavigationTarget: () => void;
+  /** Pending action: open add form when navigating to a page */
+  pendingAction: PendingAction | null;
+  setPendingAction: (action: PendingAction | null) => void;
   /** App settings loaded from API */
   settings: AppSettingsData;
   setSettings: (settings: AppSettingsData) => void;
@@ -55,6 +64,8 @@ export const useAppStore = create<AppState>((set) => ({
   navigationTarget: null,
   navigateToDetail: (target) => set({ navigationTarget: target, activePage: target.page }),
   clearNavigationTarget: () => set({ navigationTarget: null }),
+  pendingAction: null,
+  setPendingAction: (action) => set({ pendingAction: action }),
   settings: DEFAULT_SETTINGS,
   setSettings: (settings) => set({ settings }),
   settingsLoaded: false,

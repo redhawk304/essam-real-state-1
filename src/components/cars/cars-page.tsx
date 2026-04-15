@@ -54,7 +54,7 @@ import { useAppStore } from '@/store/app-store';
 const PLACEHOLDER_IMG = '/placeholder-car.svg';
 
 export default function CarsPage() {
-  const { navigationTarget, clearNavigationTarget } = useAppStore();
+  const { navigationTarget, clearNavigationTarget, pendingAction, setPendingAction } = useAppStore();
   const [cars, setCars] = useState<CarType[]>([]);
   const [owners, setOwners] = useState<Owner[]>([]);
   const [loading, setLoading] = useState(true);
@@ -148,6 +148,14 @@ export default function CarsPage() {
       }
     }
   }, [navigationTarget, cars, clearNavigationTarget]);
+
+  // Handle pending action (e.g. "add" from dashboard quick actions)
+  useEffect(() => {
+    if (pendingAction && pendingAction.page === 'cars' && pendingAction.action === 'add') {
+      openAddForm();
+      setPendingAction(null);
+    }
+  }, [pendingAction, setPendingAction]);
 
   const filteredCars = cars.filter((c) => {
     const matchSearch =
