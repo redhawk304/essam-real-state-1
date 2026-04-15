@@ -196,3 +196,26 @@ Stage Summary:
 - Backup list shows all files with size and date
 - Restore with confirmation dialog and automatic pre-restore backup
 - Download any individual backup file or latest one
+
+---
+Task ID: 5
+Agent: Main
+Task: Prepare application for download and run on local server
+
+Work Log:
+- Changed `.env` DATABASE_URL from absolute path (`file:/home/z/my-project/db/custom.db`) to relative path (`file:../db/custom.db`) for portability
+- Created `.env.example` as template for fresh installs
+- Created `setup.sh` — automated first-time setup script: checks Node.js 18+, detects bun/npm, creates .env, creates upload directories, installs dependencies, pushes Prisma schema, generates client, seeds sample data, builds for production
+- Created `start-local.sh` — production start script: checks build exists (builds if missing), creates required directories, starts server on port 3000
+- Updated `package.json` scripts: added `setup:full` (install+setup+build), cleaned `setup` to not include `npm install`, added `--force` to `db:reset`
+- Removed `z-ai-web-dev-sdk` and `bun-types` from dependencies/devDependencies (dev-only, not needed for local deployment)
+- Updated `.gitignore`: excluded dev-only files (keepalive.js, keepalive.sh, run-dev.sh, start.sh, start-server.sh, Caddyfile, examples/, download/, agent-ctx/, worklog.md, skills/)
+- Verified: Prisma push/generate/seed all work with relative DB path
+- Verified: Production build (`next build`) completes successfully
+- Verified: App runs correctly with relative DATABASE_URL (APIs return proper data)
+
+Stage Summary:
+- Application is now fully portable and can be deployed on any machine with Node.js 18+
+- Two-step local deployment: `bash setup.sh` then `bash start-local.sh`
+- DATABASE_URL uses relative path so project works from any directory
+- All dev-only artifacts excluded from distribution via .gitignore

@@ -30,28 +30,44 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files
-# .env is included for the project to work out of the box
-!.env
+# env files (keep .env for portability)
 .env.local
 .env.production
 
 # vercel
 .vercel
 
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-local-*
+
+# Development only
 .claude
 .z-ai-config
 *.log
 dev.log
 dev.out.log
+server.log
+
+# Skills directory
+/skills/
+
+# Download artifacts
+/download/
+
+# Sandbox specific
+keepalive.js
+keepalive.sh
+run-dev.sh
+start.sh
+start-server.sh
+Caddyfile
+examples/
+
+# Test files
 test
 prompt
 
-server.log
-# Skills directory
-/skills/
+# Agent context
+/agent-ctx/
+/worklog.md
