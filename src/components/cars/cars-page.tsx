@@ -48,10 +48,12 @@ import { DocumentUploader, type DocumentUploaderHandle } from '@/components/shar
 import { MediaManager } from '@/components/shared/media-manager';
 import { DocumentManager } from '@/components/shared/document-manager';
 import { toast } from 'sonner';
+import { useAppStore } from '@/store/app-store';
 
 const PLACEHOLDER_IMG = '/placeholder-car.svg';
 
 export default function CarsPage() {
+  const { navigationTarget, clearNavigationTarget } = useAppStore();
   const [cars, setCars] = useState<CarType[]>([]);
   const [owners, setOwners] = useState<Owner[]>([]);
   const [loading, setLoading] = useState(true);
@@ -112,6 +114,37 @@ export default function CarsPage() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Handle cross-page navigation target
+  useEffect(() => {
+    if (navigationTarget && navigationTarget.page === 'cars' && navigationTarget.detailId) {
+      const targetId = navigationTarget.detailId;
+      // Try to find in already loaded data first
+      const found = cars.find((c) => c.id === targetId);
+      if (found) {
+        setSelectedCar(found);
+        setCurrentImageIndex(0);
+        setView('detail');
+        clearNavigationTarget();
+      } else {
+        // Fetch the specific car from API
+        fetch(`/api/cars/${targetId}`)
+          .then((res) => res.ok ? res.json() : null)
+          .then((data) => {
+            if (data) {
+              const car = data.data || data;
+              setSelectedCar(car);
+              setCurrentImageIndex(0);
+              setView('detail');
+            }
+          })
+          .catch(() => {
+            toast.error('فشل في تحميل بيانات السيارة');
+          })
+          .finally(() => clearNavigationTarget());
+      }
+    }
+  }, [navigationTarget, cars, clearNavigationTarget]);
 
   const filteredCars = cars.filter((c) => {
     const matchSearch =

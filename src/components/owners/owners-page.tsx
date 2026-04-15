@@ -17,6 +17,7 @@ import {
   ArrowRight,
   Loader2,
   Download,
+  Eye,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,10 +28,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Owner, Property, Car, Document } from '@/lib/types';
 import { toast } from 'sonner';
 import { DocumentUploader } from '@/components/shared/document-uploader';
+import { useAppStore } from '@/store/app-store';
 
 type ViewMode = 'list' | 'form' | 'detail';
 
 export default function OwnersPage() {
+  const { navigateToDetail } = useAppStore();
   const [view, setView] = useState<ViewMode>('list');
 
   const [owners, setOwners] = useState<Owner[]>([]);
@@ -619,16 +622,21 @@ export default function OwnersPage() {
                 <CardContent>
                   <div className="space-y-2 max-h-96 overflow-y-auto">
                     {selectedOwner.properties.map((property: Property) => (
-                      <div key={property.id} className="flex items-center justify-between p-3 rounded-lg border text-sm hover:bg-muted/50 transition-colors">
+                      <div key={property.id} className="flex items-center justify-between p-3 rounded-lg border text-sm hover:bg-muted/50 transition-colors cursor-pointer group"
+                        onClick={() => navigateToDetail({ page: 'properties', detailId: property.id, entityType: 'property' })}
+                      >
                         <div className="min-w-0 flex-1">
                           <p className="font-medium truncate">{property.title}</p>
                           <p className="text-xs text-muted-foreground">{property.city}</p>
                         </div>
-                        <div className="text-left shrink-0 mr-3">
-                          <p className="text-xs font-medium">
-                            {property.price.toLocaleString()} {property.currency}
-                          </p>
-                          <p className="text-xs text-muted-foreground">{property.propertyType}</p>
+                        <div className="flex items-center gap-2 shrink-0 mr-3">
+                          <div className="text-left">
+                            <p className="text-xs font-medium">
+                              {property.price.toLocaleString()} {property.currency}
+                            </p>
+                            <p className="text-xs text-muted-foreground">{property.propertyType}</p>
+                          </div>
+                          <Eye className="size-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                         </div>
                       </div>
                     ))}
@@ -649,15 +657,20 @@ export default function OwnersPage() {
                 <CardContent>
                   <div className="space-y-2 max-h-96 overflow-y-auto">
                     {selectedOwner.cars.map((car: Car) => (
-                      <div key={car.id} className="flex items-center justify-between p-3 rounded-lg border text-sm hover:bg-muted/50 transition-colors">
+                      <div key={car.id} className="flex items-center justify-between p-3 rounded-lg border text-sm hover:bg-muted/50 transition-colors cursor-pointer group"
+                        onClick={() => navigateToDetail({ page: 'cars', detailId: car.id, entityType: 'car' })}
+                      >
                         <div className="min-w-0 flex-1">
                           <p className="font-medium truncate">{car.title}</p>
                           <p className="text-xs text-muted-foreground">{car.make} {car.model} {car.year && `(${car.year})`}</p>
                         </div>
-                        <div className="text-left shrink-0 mr-3">
-                          <p className="text-xs font-medium">
-                            {car.price.toLocaleString()} {car.currency}
-                          </p>
+                        <div className="flex items-center gap-2 shrink-0 mr-3">
+                          <div className="text-left">
+                            <p className="text-xs font-medium">
+                              {car.price.toLocaleString()} {car.currency}
+                            </p>
+                          </div>
+                          <Eye className="size-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                         </div>
                       </div>
                     ))}

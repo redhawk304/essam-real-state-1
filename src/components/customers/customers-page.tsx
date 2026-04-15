@@ -120,7 +120,7 @@ export default function CustomersPage() {
       const res = await fetch(`/api/customers/${customer.id}`);
       if (res.ok) {
         const data = await res.json();
-        setSelectedCustomer(data);
+        setSelectedCustomer(data.data || data);
       }
     } catch {
       // Use local data

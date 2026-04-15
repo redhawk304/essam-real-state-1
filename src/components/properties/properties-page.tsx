@@ -52,6 +52,7 @@ import { DocumentManager } from '@/components/shared/document-manager';
 import { MapPicker } from '@/components/shared/map-picker';
 import { MapView } from '@/components/shared/map-view';
 import { toast } from 'sonner';
+import { useAppStore } from '@/store/app-store';
 
 // Placeholder image
 const PLACEHOLDER_IMG = '/placeholder-property.svg';
@@ -64,6 +65,7 @@ const pageVariants = {
 };
 
 export default function PropertiesPage() {
+  const { navigationTarget, clearNavigationTarget } = useAppStore();
   const [view, setView] = useState<'list' | 'form' | 'detail'>('list');
   const [properties, setProperties] = useState<Property[]>([]);
   const [owners, setOwners] = useState<Owner[]>([]);
@@ -126,6 +128,37 @@ export default function PropertiesPage() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Handle cross-page navigation target
+  useEffect(() => {
+    if (navigationTarget && navigationTarget.page === 'properties' && navigationTarget.detailId) {
+      const targetId = navigationTarget.detailId;
+      // Try to find in already loaded data first
+      const found = properties.find((p) => p.id === targetId);
+      if (found) {
+        setSelectedProperty(found);
+        setCurrentImageIndex(0);
+        setView('detail');
+        clearNavigationTarget();
+      } else {
+        // Fetch the specific property from API
+        fetch(`/api/properties/${targetId}`)
+          .then((res) => res.ok ? res.json() : null)
+          .then((data) => {
+            if (data) {
+              const prop = data.data || data;
+              setSelectedProperty(prop);
+              setCurrentImageIndex(0);
+              setView('detail');
+            }
+          })
+          .catch(() => {
+            toast.error('فشل في تحميل بيانات العقار');
+          })
+          .finally(() => clearNavigationTarget());
+      }
+    }
+  }, [navigationTarget, properties, clearNavigationTarget]);
 
   // Filtered properties
   const filteredProperties = properties.filter((p) => {
