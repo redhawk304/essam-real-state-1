@@ -119,4 +119,13 @@
   body {
     @apply bg-background text-foreground;
   }
+  a, button, [role="button"], [type="button"], [type="submit"], [type="reset"], summary, select {
+    cursor: pointer;
+  }
+  input[type="checkbox"], input[type="radio"] {
+    cursor: pointer;
+  }
+  label:has(input[type="checkbox"]), label:has(input[type="radio"]) {
+    cursor: pointer;
+  }
 }
