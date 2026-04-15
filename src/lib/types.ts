@@ -124,6 +124,8 @@ export interface Agent {
   idNumber?: string;
   notes?: string;
   defaultCommissionRate: number;
+  defaultCommissionAmount?: number;
+  defaultCommissionCurrency: Currency;
   status: AgentStatus;
   createdAt: string;
   updatedAt: string;

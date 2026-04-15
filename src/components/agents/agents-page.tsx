@@ -70,6 +70,8 @@ export default function AgentsPage() {
     address: '',
     idNumber: '',
     defaultCommissionRate: 2.5,
+    defaultCommissionAmount: '' as string,
+    defaultCommissionCurrency: 'SYP' as string,
     status: 'active' as 'active' | 'inactive',
     notes: '',
   });
@@ -113,6 +115,8 @@ export default function AgentsPage() {
       address: '',
       idNumber: '',
       defaultCommissionRate: 2.5,
+      defaultCommissionAmount: '',
+      defaultCommissionCurrency: 'SYP',
       status: 'active',
       notes: '',
     });
@@ -134,6 +138,8 @@ export default function AgentsPage() {
       address: agent.address || '',
       idNumber: agent.idNumber || '',
       defaultCommissionRate: agent.defaultCommissionRate,
+      defaultCommissionAmount: agent.defaultCommissionAmount != null ? String(agent.defaultCommissionAmount) : '',
+      defaultCommissionCurrency: agent.defaultCommissionCurrency || 'SYP',
       status: agent.status,
       notes: agent.notes || '',
     });
@@ -176,17 +182,20 @@ export default function AgentsPage() {
       const url = editingAgent ? `/api/agents/${editingAgent.id}` : '/api/agents';
       const method = editingAgent ? 'PUT' : 'POST';
 
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const payload: Record<string, unknown> = {
           ...formData,
           phone2: formData.phone2 || undefined,
           email: formData.email || undefined,
           address: formData.address || undefined,
           idNumber: formData.idNumber || undefined,
           notes: formData.notes || undefined,
-        }),
+          defaultCommissionAmount: formData.defaultCommissionAmount ? parseFloat(formData.defaultCommissionAmount) : null,
+        };
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
 
       if (res.ok) {
@@ -340,6 +349,11 @@ export default function AgentsPage() {
                       <Badge variant="secondary" className="text-xs font-medium">
                         عمولة {agent.defaultCommissionRate}%
                       </Badge>
+                      {agent.defaultCommissionAmount != null && agent.defaultCommissionAmount > 0 && (
+                        <Badge variant="secondary" className="text-xs font-medium">
+                          مبلغ {agent.defaultCommissionAmount.toLocaleString()} {CURRENCY_SYMBOLS[agent.defaultCommissionCurrency || 'SYP']}
+                        </Badge>
+                      )}
                     </div>
 
                     {/* Status */}
@@ -462,34 +476,65 @@ export default function AgentsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>نسبة العمولة الافتراضية (%)</Label>
-                  <Input
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    max="100"
-                    value={formData.defaultCommissionRate}
-                    onChange={(e) => setFormData({ ...formData, defaultCommissionRate: parseFloat(e.target.value) || 0 })}
-                    placeholder="2.5"
-                    dir="ltr"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>الحالة</Label>
-                  <Select
-                    value={formData.status}
-                    onValueChange={(value) => setFormData({ ...formData, status: value as 'active' | 'inactive' })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="active">نشط</SelectItem>
-                      <SelectItem value="inactive">غير نشط</SelectItem>
-                    </SelectContent>
-                  </Select>
+              {/* Commission Section */}
+              <div className="p-4 rounded-lg border bg-muted/30 space-y-4">
+                <h3 className="text-sm font-semibold text-muted-foreground">بيانات العمولة</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label>نسبة العمولة الافتراضية (%)</Label>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="100"
+                      value={formData.defaultCommissionRate}
+                      onChange={(e) => setFormData({ ...formData, defaultCommissionRate: parseFloat(e.target.value) || 0 })}
+                      placeholder="2.5"
+                      dir="ltr"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>مبلغ العمولة</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={formData.defaultCommissionAmount}
+                        onChange={(e) => setFormData({ ...formData, defaultCommissionAmount: e.target.value })}
+                        placeholder="0"
+                        className="flex-1"
+                        dir="ltr"
+                      />
+                      <Select
+                        value={formData.defaultCommissionCurrency}
+                        onValueChange={(value) => setFormData({ ...formData, defaultCommissionCurrency: value })}
+                      >
+                        <SelectTrigger className="w-24 shrink-0">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="SYP">ل.س</SelectItem>
+                          <SelectItem value="USD">$</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>الحالة</Label>
+                    <Select
+                      value={formData.status}
+                      onValueChange={(value) => setFormData({ ...formData, status: value as 'active' | 'inactive' })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="active">نشط</SelectItem>
+                        <SelectItem value="inactive">غير نشط</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               </div>
 
@@ -542,6 +587,11 @@ export default function AgentsPage() {
                 <span className="text-sm text-muted-foreground">
                   عمولة {selectedAgent.defaultCommissionRate}%
                 </span>
+                {selectedAgent.defaultCommissionAmount != null && selectedAgent.defaultCommissionAmount > 0 && (
+                  <span className="text-sm text-muted-foreground">
+                    · مبلغ {selectedAgent.defaultCommissionAmount.toLocaleString()} {CURRENCY_SYMBOLS[selectedAgent.defaultCommissionCurrency || 'SYP']}
+                  </span>
+                )}
               </div>
             </div>
           </div>

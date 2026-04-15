@@ -11,6 +11,8 @@ const agentUpdateSchema = z.object({
   idNumber: z.string().optional().nullable(),
   notes: z.string().optional().nullable(),
   defaultCommissionRate: z.number().min(0).max(100).optional(),
+  defaultCommissionAmount: z.number().min(0).optional().nullable(),
+  defaultCommissionCurrency: z.string().optional(),
   status: z.enum(['active', 'inactive']).optional(),
 });
 
@@ -68,6 +70,8 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         ...(validated.idNumber !== undefined && { idNumber: validated.idNumber }),
         ...(validated.notes !== undefined && { notes: validated.notes }),
         ...(validated.defaultCommissionRate !== undefined && { defaultCommissionRate: validated.defaultCommissionRate }),
+        ...(validated.defaultCommissionAmount !== undefined && { defaultCommissionAmount: validated.defaultCommissionAmount ?? null }),
+        ...(validated.defaultCommissionCurrency !== undefined && { defaultCommissionCurrency: validated.defaultCommissionCurrency }),
         ...(validated.status !== undefined && { status: validated.status }),
       },
       include: {

@@ -204,20 +204,22 @@ model Media {
 
 // المندوب - Agent (in-house representative)
 model Agent {
-  id                      String   @id @default(cuid())
-  name                    String
-  phone                   String
-  phone2                  String?
-  email                   String?
-  address                 String?
-  idNumber                String?
-  notes                   String?
-  defaultCommissionRate   Float    @default(2.5)
-  status                  String   @default("active")
-  createdAt               DateTime @default(now())
-  updatedAt               DateTime  @updatedAt
+  id                       String   @id @default(cuid())
+  name                     String
+  phone                    String
+  phone2                   String?
+  email                    String?
+  address                  String?
+  idNumber                 String?
+  notes                    String?
+  defaultCommissionRate    Float    @default(2.5)
+  defaultCommissionAmount  Float?
+  defaultCommissionCurrency String  @default("SYP")
+  status                   String   @default("active")
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime  @updatedAt
 
-  contracts               RentalContract[]
+  contracts                RentalContract[]
 }
 
 // النسخ الاحتياطي - Backup Schedule

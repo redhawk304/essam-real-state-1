@@ -980,8 +980,12 @@ export default function ContractsPage() {
                         <Select value={formData.agentId} onValueChange={(v) => {
                           setFormData({ ...formData, agentId: v });
                           const agnt = agents.find((a) => a.id === v);
-                          if (agnt && !formData.agentCommissionRate) {
-                            setFormData((prev) => ({ ...prev, agentCommissionRate: agnt.defaultCommissionRate?.toString() || '' }));
+                          if (agnt) {
+                            setFormData((prev) => ({
+                              ...prev,
+                              agentCommissionRate: prev.agentCommissionRate || agnt.defaultCommissionRate?.toString() || '',
+                              agentCommissionCurrency: agnt.defaultCommissionCurrency || prev.agentCommissionCurrency,
+                            }));
                           }
                         }}>
                           <SelectTrigger className="w-full">

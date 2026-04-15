@@ -99,3 +99,26 @@ Stage Summary:
 - Agent can be assigned to contracts with independent commission tracking (separate from broker commission)
 - Agents page accessible from sidebar navigation
 - Commission auto-calculation supported (rate % → amount) for both broker and agent
+---
+Task ID: 1
+Agent: Main
+Task: Add مبلغ العمولة (flat commission amount) field to Agent create/edit form
+
+Work Log:
+- Added `defaultCommissionAmount` (Float?) and `defaultCommissionCurrency` (String, default SYP) to Agent model in Prisma schema
+- Pushed schema to database with `bun run db:push`
+- Updated TypeScript `Agent` interface in types.ts with new fields
+- Updated `/api/agents` POST route schema validation and data creation
+- Updated `/api/agents/[id]` PUT route schema validation and data update
+- Updated agents-page.tsx: formData state, resetForm, openEditForm to include new fields
+- Added new form section "بيانات العمولة" with 3-column grid: percentage, amount+currency, status
+- Updated agent list cards to show amount badge when available
+- Updated agent detail view header to show amount when available
+- Updated contracts page agent selection to auto-fill commission currency from agent defaults
+
+Stage Summary:
+- Agent model now supports both percentage-based AND flat amount commission defaults
+- Form UI has a dedicated commission section with مبلغ العمولة + currency selector
+- All list/detail views display the flat commission amount when set
+- No lint errors introduced
+

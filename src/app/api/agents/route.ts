@@ -11,6 +11,8 @@ const agentCreateSchema = z.object({
   idNumber: z.string().optional().nullable(),
   notes: z.string().optional().nullable(),
   defaultCommissionRate: z.number().min(0).max(100).default(2.5),
+  defaultCommissionAmount: z.number().min(0).optional().nullable(),
+  defaultCommissionCurrency: z.string().default('SYP'),
   status: z.enum(['active', 'inactive']).default('active'),
 });
 
@@ -52,6 +54,8 @@ export async function POST(request: NextRequest) {
         idNumber: validated.idNumber || null,
         notes: validated.notes || null,
         defaultCommissionRate: validated.defaultCommissionRate,
+        defaultCommissionAmount: validated.defaultCommissionAmount ?? null,
+        defaultCommissionCurrency: validated.defaultCommissionCurrency,
         status: validated.status,
       },
       include: {
