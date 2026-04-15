@@ -46,7 +46,11 @@ const iconMap: Record<string, React.ElementType> = {
   Settings,
 };
 
-function SidebarContent() {
+interface SidebarContentProps {
+  collapsed?: boolean;
+}
+
+function SidebarContent({ collapsed = false }: SidebarContentProps) {
   const { activePage, setActivePage, currency, setCurrency, settings, settingsLoaded } = useAppStore();
 
   // Use dynamic settings with fallback to constants
@@ -57,28 +61,73 @@ function SidebarContent() {
   return (
     <div className="flex h-full flex-col">
       {/* Logo & Company Name */}
-      <div className="flex flex-col items-center gap-2 px-4 pt-6 pb-4">
-        <div className="relative size-14 rounded-xl bg-sidebar-accent/50 flex items-center justify-center p-1.5">
+      <div className={cn(
+        'flex flex-col items-center gap-2 pt-6 pb-4',
+        collapsed ? 'px-3' : 'px-4',
+      )}>
+        <div className={cn(
+          'relative rounded-xl bg-sidebar-accent/50 flex items-center justify-center shrink-0',
+          collapsed ? 'size-10 p-1' : 'size-14 p-1.5',
+        )}>
           <img
             src={logoPath}
             alt={companyName}
             className="size-full object-contain"
           />
         </div>
-        <div className="text-center">
-          <h1 className="text-lg font-bold text-sidebar-foreground">{companyName}</h1>
-          {subtitle && <p className="text-xs text-sidebar-foreground/70">{subtitle}</p>}
-        </div>
+        <AnimatePresence>
+          {!collapsed && (
+            <motion.div
+              className="text-center overflow-hidden"
+              initial={{ opacity: 0, width: 0 }}
+              animate={{ opacity: 1, width: 'auto' }}
+              exit={{ opacity: 0, width: 0 }}
+              transition={{ duration: 0.2, ease: 'easeInOut' }}
+            >
+              <h1 className="text-lg font-bold text-sidebar-foreground whitespace-nowrap">{companyName}</h1>
+              {subtitle && <p className="text-xs text-sidebar-foreground/70 whitespace-nowrap">{subtitle}</p>}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       <Separator className="bg-sidebar-border" />
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+      <nav className={cn(
+        'flex-1 overflow-y-auto py-4 space-y-1',
+        collapsed ? 'px-2' : 'px-3',
+      )}>
         {NAV_ITEMS.map((item) => {
           const Icon = iconMap[item.icon];
           const isActive = activePage === item.id;
 
+          // Collapsed: icon-only centered button with tooltip
+          if (collapsed) {
+            return (
+              <Tooltip key={item.id}>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setActivePage(item.id as PageId)}
+                    className={cn(
+                      'w-full h-10 text-sm transition-all duration-200',
+                      'text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent/60',
+                      isActive && 'bg-sidebar-accent text-sidebar-foreground shadow-sm'
+                    )}
+                  >
+                    <Icon className={cn('size-5', isActive && 'text-sidebar-primary')} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="left" className="font-sans">
+                  {item.label}
+                </TooltipContent>
+              </Tooltip>
+            );
+          }
+
+          // Expanded: icon + label
           return (
             <Tooltip key={item.id}>
               <TooltipTrigger asChild>
@@ -113,28 +162,49 @@ function SidebarContent() {
       <Separator className="bg-sidebar-border" />
 
       {/* Currency Toggle */}
-      <div className="px-4 py-4">
-        <div className="flex items-center justify-between rounded-lg bg-sidebar-accent/40 p-3">
-          <span className="text-xs font-medium text-sidebar-foreground/70">العملة</span>
-          <div className="flex items-center gap-1 rounded-md bg-sidebar p-0.5">
-            {(['SYP', 'USD'] as const).map((cur) => (
+      <div className={cn(
+        'py-4',
+        collapsed ? 'px-2 flex justify-center' : 'px-4',
+      )}>
+        {collapsed ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
               <Button
-                key={cur}
                 variant="ghost"
-                size="sm"
-                onClick={() => setCurrency(cur)}
-                className={cn(
-                  'h-7 px-2.5 text-xs font-medium transition-all duration-200',
-                  currency === cur
-                    ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-sm'
-                    : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-transparent'
-                )}
+                size="icon"
+                onClick={() => setCurrency(currency === 'SYP' ? 'USD' : 'SYP')}
+                className="text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent/60"
               >
-                {CURRENCY_SYMBOLS[cur]} {cur}
+                <span className="text-xs font-bold">{CURRENCY_SYMBOLS[currency]}</span>
               </Button>
-            ))}
+            </TooltipTrigger>
+            <TooltipContent side="left" className="font-sans">
+              {currency === 'SYP' ? 'ليرة سورية' : 'دولار أمريكي'}
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          <div className="flex items-center justify-between rounded-lg bg-sidebar-accent/40 p-3">
+            <span className="text-xs font-medium text-sidebar-foreground/70">العملة</span>
+            <div className="flex items-center gap-1 rounded-md bg-sidebar p-0.5">
+              {(['SYP', 'USD'] as const).map((cur) => (
+                <Button
+                  key={cur}
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setCurrency(cur)}
+                  className={cn(
+                    'h-7 px-2.5 text-xs font-medium transition-all duration-200',
+                    currency === cur
+                      ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-sm'
+                      : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-transparent'
+                  )}
+                >
+                  {CURRENCY_SYMBOLS[cur]} {cur}
+                </Button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
@@ -153,11 +223,13 @@ export function Sidebar() {
           className="w-72 p-0 bg-sidebar border-sidebar-border [&>button]:hidden"
         >
           <SheetTitle className="sr-only">القائمة الرئيسية</SheetTitle>
-          <SidebarContent />
+          <SidebarContent collapsed={false} />
         </SheetContent>
       </Sheet>
     );
   }
+
+  const collapsed = !sidebarOpen;
 
   // Desktop: fixed sidebar
   return (
@@ -168,24 +240,31 @@ export function Sidebar() {
       className="fixed top-0 right-0 z-30 hidden md:flex h-screen flex-col bg-sidebar border-l border-sidebar-border overflow-hidden"
     >
       <div className="flex-1 overflow-hidden">
-        <SidebarContent />
+        <SidebarContent collapsed={collapsed} />
       </div>
 
       {/* Collapse toggle */}
       <div className="p-2 border-t border-sidebar-border">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="w-full text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/60"
-        >
-          <motion.div
-            animate={{ rotate: sidebarOpen ? 0 : 180 }}
-            transition={{ duration: 0.3 }}
-          >
-            <ChevronRight className="size-4" />
-          </motion.div>
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="w-full text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/60"
+            >
+              <motion.div
+                animate={{ rotate: sidebarOpen ? 0 : 180 }}
+                transition={{ duration: 0.3 }}
+              >
+                <ChevronRight className="size-4" />
+              </motion.div>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="left" className="font-sans">
+            {sidebarOpen ? 'تصغير القائمة' : 'توسيع القائمة'}
+          </TooltipContent>
+        </Tooltip>
       </div>
     </motion.aside>
   );
