@@ -43,8 +43,9 @@ import {
   STATUS_COLORS,
   CURRENCY_SYMBOLS,
   CURRENCY_LABELS,
+  PROPERTY_OWNERSHIP_TYPE_LABELS,
 } from '@/lib/constants';
-import type { Property, Owner, ItemStatus, PropertyType, Currency } from '@/lib/types';
+import type { Property, Owner, ItemStatus, PropertyType, Currency, PropertyOwnershipType } from '@/lib/types';
 import { MediaUploader, type MediaUploaderHandle } from '@/components/shared/media-uploader';
 import { DocumentUploader, type DocumentUploaderHandle } from '@/components/shared/document-uploader';
 import { MediaManager } from '@/components/shared/media-manager';
@@ -91,6 +92,7 @@ export default function PropertiesPage() {
   const [formData, setFormData] = useState({
     title: '',
     propertyType: 'apartment' as PropertyType,
+    ownershipType: '' as PropertyOwnershipType,
     address: '',
     city: '',
     latitude: '' as string,
@@ -211,6 +213,7 @@ export default function PropertiesPage() {
     setFormData({
       title: '',
       propertyType: 'apartment',
+      ownershipType: '',
       address: '',
       city: '',
       latitude: '',
@@ -240,6 +243,7 @@ export default function PropertiesPage() {
     setFormData({
       title: property.title,
       propertyType: property.propertyType,
+      ownershipType: property.ownershipType || '',
       address: property.address,
       city: property.city,
       latitude: property.latitude?.toString() || '',
@@ -257,10 +261,23 @@ export default function PropertiesPage() {
     setView('form');
   };
 
-  const openDetailView = (property: Property) => {
-    setSelectedProperty(property);
-    setCurrentImageIndex(0);
-    setView('detail');
+  const openDetailView = async (property: Property) => {
+    // Fetch full property details to ensure documents are included
+    try {
+      const res = await fetch(`/api/properties/${property.id}`);
+      if (res.ok) {
+        const data = await res.json();
+        const fullProperty = data.data || data;
+        setSelectedProperty(fullProperty);
+        setCurrentImageIndex(0);
+        setView('detail');
+      } else {
+        toast.error('فشل في تحميل تفاصيل العقار');
+      }
+    } catch (error) {
+      console.error('Error fetching full property details:', error);
+      toast.error('فشل في تحميل تفاصيل العقار');
+    }
   };
 
   const handleSubmit = async () => {
@@ -744,31 +761,10 @@ export default function PropertiesPage() {
             <Card>
               <CardContent className="p-6">
                 <div className="grid gap-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>عنوان العقار *</Label>
-                      <Input
-                        value={formData.title}
-                        onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                        placeholder="مثال: شقة فاخرة في المزة"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>نوع العقار *</Label>
-                      <Select value={formData.propertyType} onValueChange={(v: PropertyType) => setFormData({ ...formData, propertyType: v })}>
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(Object.entries(PROPERTY_TYPE_LABELS) as [PropertyType, string][]).map(([key, label]) => (
-                            <SelectItem key={key} value={key}>{label}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
+                                    <div className="space-y-2">
+                 
 
-                  <div className="space-y-2">
+                    
                     <Label>العنوان *</Label>
                     <Input
                       value={formData.address}
@@ -791,9 +787,48 @@ export default function PropertiesPage() {
                       });
                     }}
                   />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                      <Label>عنوان العقار *</Label>
+                      <Input
+                        value={formData.title}
+                        onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                        placeholder="مثال: شقة فاخرة في المزة"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>نوع العقار *</Label>
+                      <Select value={formData.propertyType} onValueChange={(v: PropertyType) => setFormData({ ...formData, propertyType: v })}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(Object.entries(PROPERTY_TYPE_LABELS) as [PropertyType, string][]).map(([key, label]) => (
+                            <SelectItem key={key} value={key}>{label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>الملكية *</Label>
+                      <Select value={formData.ownershipType} onValueChange={(v: PropertyOwnershipType) => setFormData({ ...formData, ownershipType: v })}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="اختر نوع الملكية" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(Object.entries(PROPERTY_OWNERSHIP_TYPE_LABELS) as [PropertyOwnershipType, string][]).map(([key, label]) => (
+                            <SelectItem key={key} value={key}>{label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
+                     
                       <Label>المدينة *</Label>
                       <Input
                         value={formData.city}
@@ -902,7 +937,8 @@ export default function PropertiesPage() {
                       rows={3}
                     />
                   </div>
-                </div>
+                  </div>
+               
               </CardContent>
             </Card>
 
@@ -998,7 +1034,7 @@ export default function PropertiesPage() {
               >
                 <ArrowRight className="size-5" />
               </Button>
-              <div className="flex-1 min-w-0">
+              <div className="flex-1  min-w-0">
                 <h1 className="text-2xl font-bold truncate">{selectedProperty.title}</h1>
                 <p className="text-sm text-muted-foreground">
                   {selectedProperty.address}, {selectedProperty.city}
@@ -1026,270 +1062,287 @@ export default function PropertiesPage() {
               </div>
             </div>
 
-            {/* Media Gallery */}
-            {selectedProperty.media && selectedProperty.media.length > 0 && (
-              <Card>
-                <CardContent className="p-4">
-                  <div className="space-y-3">
-                    <div className="relative h-64 sm:h-80 rounded-lg overflow-hidden bg-muted">
-                      {selectedProperty.media[currentImageIndex].fileType === 'video' ? (
-                        <video
-                          src={selectedProperty.media[currentImageIndex].filePath}
-                          controls
-                          autoPlay
-                          className="w-full h-full object-contain"
-                          onError={(e) => {
-                            (e.target as HTMLVideoElement).poster = PLACEHOLDER_IMG;
-                          }}
-                        />
-                      ) : (
-                        <img
-                          src={selectedProperty.media[currentImageIndex].filePath}
-                          alt={selectedProperty.title}
-                          className="w-full h-full object-contain"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
-                          }}
-                        />
-                      )}
-                      {selectedProperty.media.length > 1 && (
-                        <>
-                          <Button
-                            variant="secondary"
-                            size="icon"
-                            className="absolute right-2 top-1/2 -translate-y-1/2"
-                            onClick={() => setCurrentImageIndex((i) => i - 1 < 0 ? selectedProperty.media!.length - 1 : i - 1)}
-                          >
-                            <ChevronRight className="size-4" />
-                          </Button>
-                          <Button
-                            variant="secondary"
-                            size="icon"
-                            className="absolute left-2 top-1/2 -translate-y-1/2"
-                            onClick={() => setCurrentImageIndex((i) => i + 1 >= selectedProperty.media!.length ? 0 : i + 1)}
-                          >
-                            <ChevronLeft className="size-4" />
-                          </Button>
-                          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/60 text-white rounded-full px-3 py-1 text-xs">
-                            {currentImageIndex + 1} / {selectedProperty.media.length}
-                          </div>
-                        </>
-                      )}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Left Column:   Details and Map */}
+              
+              <div className="lg:col-span-1 space-y-6">
+                {/* Property Details */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">معلومات العقار</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">النوع</span>
+                      <span className="text-sm font-medium">{PROPERTY_TYPE_LABELS[selectedProperty.propertyType]}</span>
                     </div>
-                    <div className="flex gap-2 overflow-x-auto pb-1">
-                      {selectedProperty.media.map((m, idx) => (
-                        <div
-                          key={m.id}
-                          className={`relative w-16 h-16 rounded-md overflow-hidden cursor-pointer border-2 shrink-0 ${
-                            idx === currentImageIndex ? 'border-primary' : 'border-transparent'
-                          }`}
-                          onClick={() => setCurrentImageIndex(idx)}
+                    <Separator />
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">الملكية</span>
+                      <span className="text-sm font-medium">{PROPERTY_OWNERSHIP_TYPE_LABELS[selectedProperty.ownershipType || 'TABU']}</span>
+                    </div>
+                    <Separator />
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">الحالة</span>
+                      <Badge className={STATUS_COLORS[selectedProperty.status]}>
+                        {STATUS_LABELS[selectedProperty.status]}
+                      </Badge>
+                    </div>
+                    <Separator />
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">السعر</span>
+                      <span className="text-sm font-bold">
+                        {formatPrice(selectedProperty.price, selectedProperty.currency)}
+                      </span>
+                    </div>
+                    {selectedProperty.area && (
+                      <>
+                        <Separator />
+                        <div className="flex justify-between">
+                          <span className="text-sm text-muted-foreground">المساحة</span>
+                          <span className="text-sm">{selectedProperty.area} م²</span>
+                        </div>
+                      </>
+                    )}
+                    {selectedProperty.rooms && (
+                      <>
+                        <Separator />
+                        <div className="flex justify-between">
+                          <span className="text-sm text-muted-foreground">الغرف</span>
+                          <span className="text-sm">{selectedProperty.rooms}</span>
+                        </div>
+                      </>
+                    )}
+                    {selectedProperty.bathrooms && (
+                      <>
+                        <Separator />
+                        <div className="flex justify-between">
+                          <span className="text-sm text-muted-foreground">الحمامات</span>
+                          <span className="text-sm">{selectedProperty.bathrooms}</span>
+                        </div>
+                      </>
+                    )}
+                    {selectedProperty.floor != null && (
+                      <>
+                        <Separator />
+                        <div className="flex justify-between">
+                          <span className="text-sm text-muted-foreground">الطابق</span>
+                          <span className="text-sm">{selectedProperty.floor}</span>
+                        </div>
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Owner Details */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">مالك العقار</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">الاسم</span>
+                      <span className="text-sm font-medium">{selectedProperty.owner?.name || '—'}</span>
+                    </div>
+                    {selectedProperty.owner?.phone && (
+                      <>
+                        <Separator />
+                        <div className="flex justify-between">
+                          <span className="text-sm text-muted-foreground">هاتف المالك</span>
+                          <span className="text-sm">{selectedProperty.owner.phone}</span>
+                        </div>
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Description */}
+                {selectedProperty.description && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-base">الوصف</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                        {selectedProperty.description}
+                      </p>
+                    </CardContent>
+                  </Card>
+                )}
+
+                
+
+                {/* Status Change Actions */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">تغيير الحالة</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-wrap gap-2">
+                      {(Object.entries(STATUS_LABELS) as [ItemStatus, string][]).map(([key, label]) => (
+                        <Button
+                          key={key}
+                          variant={selectedProperty.status === key ? 'default' : 'outline'}
+                          size="sm"
+                          disabled={selectedProperty.status === key}
+                          onClick={() => handleStatusChange(selectedProperty, key)}
                         >
-                          {m.fileType === 'video' ? (
+                          {label}
+                        </Button>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+              
+
+              {/* Right Column: Media Gallery */}
+              {/* the end of right  */}
+              <div className="lg:col-span-2 space-y-6">
+                {selectedProperty.media && selectedProperty.media.length > 0 && (
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="space-y-3">
+                        <div className="relative h-80 lg:h-96 rounded-lg overflow-hidden bg-muted">
+                          {selectedProperty.media[currentImageIndex].fileType === 'video' ? (
                             <video
-                              src={m.filePath}
-                              className="w-full h-full object-cover"
-                              muted
-                              preload="metadata"
+                              src={selectedProperty.media[currentImageIndex].filePath}
+                              controls
+                              autoPlay
+                              className="w-full h-full object-contain"
+                              onError={(e) => {
+                                (e.target as HTMLVideoElement).poster = PLACEHOLDER_IMG;
+                              }}
                             />
                           ) : (
                             <img
-                              src={m.filePath}
-                              alt=""
-                              className="w-full h-full object-cover"
+                              src={selectedProperty.media[currentImageIndex].filePath}
+                              alt={selectedProperty.title}
+                              className="w-full h-full object-contain"
                               onError={(e) => {
                                 (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
                               }}
                             />
                           )}
-                          {m.fileType === 'video' && (
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                              <div className="size-6 rounded-full bg-white/90 flex items-center justify-center">
-                                <Film className="size-3 text-black" />
+                          {selectedProperty.media.length > 1 && (
+                            <>
+                              <Button
+                                variant="secondary"
+                                size="icon"
+                                className="absolute right-2 top-1/2 -translate-y-1/2"
+                                onClick={() => setCurrentImageIndex((i) => i - 1 < 0 ? selectedProperty.media!.length - 1 : i - 1)}
+                              >
+                                <ChevronRight className="size-4" />
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                size="icon"
+                                className="absolute left-2 top-1/2 -translate-y-1/2"
+                                onClick={() => setCurrentImageIndex((i) => i + 1 >= selectedProperty.media!.length ? 0 : i + 1)}
+                              >
+                                <ChevronLeft className="size-4" />
+                              </Button>
+                              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/60 text-white rounded-full px-3 py-1 text-xs">
+                                {currentImageIndex + 1} / {selectedProperty.media.length}
                               </div>
-                            </div>
+                            </>
                           )}
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Property Details */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">معلومات العقار</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">النوع</span>
-                    <span className="text-sm font-medium">{PROPERTY_TYPE_LABELS[selectedProperty.propertyType]}</span>
-                  </div>
-                  <Separator />
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">الحالة</span>
-                    <Badge className={STATUS_COLORS[selectedProperty.status]}>
-                      {STATUS_LABELS[selectedProperty.status]}
-                    </Badge>
-                  </div>
-                  <Separator />
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">السعر</span>
-                    <span className="text-sm font-bold">
-                      {formatPrice(selectedProperty.price, selectedProperty.currency)}
-                    </span>
-                  </div>
-                  {selectedProperty.area && (
-                    <>
-                      <Separator />
-                      <div className="flex justify-between">
-                        <span className="text-sm text-muted-foreground">المساحة</span>
-                        <span className="text-sm">{selectedProperty.area} م²</span>
+                        <div className="flex gap-2 overflow-x-auto pb-1">
+                          {selectedProperty.media.map((m, idx) => (
+                            <div
+                              key={m.id}
+                              className={`relative w-20 h-20 rounded-md overflow-hidden cursor-pointer border-2 shrink-0 ${
+                                idx === currentImageIndex ? 'border-primary' : 'border-transparent'
+                              }`}
+                              onClick={() => setCurrentImageIndex(idx)}
+                            >
+                              {m.fileType === 'video' ? (
+                                <video
+                                  src={m.filePath}
+                                  className="w-full h-full object-cover"
+                                  muted
+                                  preload="metadata"
+                                />
+                              ) : (
+                                <img
+                                  src={m.filePath}
+                                  alt=""
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    (e.target as HTMLImageElement).src = PLACEHOLDER_IMG;
+                                  }}
+                                />
+                              )}
+                              {m.fileType === 'video' && (
+                                <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                                  <div className="size-8 rounded-full bg-white/90 flex items-center justify-center">
+                                    <Film className="size-4 text-black" />
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    </>
-                  )}
-                  {selectedProperty.rooms && (
-                    <>
-                      <Separator />
-                      <div className="flex justify-between">
-                        <span className="text-sm text-muted-foreground">الغرف</span>
-                        <span className="text-sm">{selectedProperty.rooms}</span>
+                    </CardContent>
+                  </Card>
+                )}
+                {selectedProperty.media && selectedProperty.media.length === 0 && (
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="h-64 sm:h-80 flex items-center justify-center bg-muted rounded-lg">
+                        <ImageIcon className="size-16 text-muted-foreground/50" />
                       </div>
-                    </>
-                  )}
-                  {selectedProperty.bathrooms && (
-                    <>
-                      <Separator />
-                      <div className="flex justify-between">
-                        <span className="text-sm text-muted-foreground">الحمامات</span>
-                        <span className="text-sm">{selectedProperty.bathrooms}</span>
+                    </CardContent>
+                  </Card>
+                )}
+               
+                {/* Map View */}
+                {selectedProperty.latitude && selectedProperty.longitude && (
+                  <MapView
+                    latitude={selectedProperty.latitude}
+                    longitude={selectedProperty.longitude}
+                    address={selectedProperty.address}
+                  />
+                )}
+                {/* Documents List */}
+                {selectedProperty.documents && selectedProperty.documents.length > 0 && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2 text-base">
+                        <FileText className="size-5" />
+                        الوثائق ({selectedProperty.documents.length})
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2">
+                        {selectedProperty.documents.map((doc) => (
+                          <a
+                            key={doc.id}
+                            href={doc.filePath}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-3 rounded-lg border p-3 hover:bg-muted/50 transition-colors"
+                          >
+                            <div className="flex size-9 items-center justify-center rounded-md bg-muted shrink-0">
+                              <FileText className="size-4 text-muted-foreground" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate">{doc.fileName}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {doc.fileType}
+                                {doc.fileSize ? ` — ${(doc.fileSize / 1024).toFixed(1)} KB` : ''}
+                              </p>
+                            </div>
+                          </a>
+                        ))}
                       </div>
-                    </>
-                  )}
-                  {selectedProperty.floor != null && (
-                    <>
-                      <Separator />
-                      <div className="flex justify-between">
-                        <span className="text-sm text-muted-foreground">الطابق</span>
-                        <span className="text-sm">{selectedProperty.floor}</span>
-                      </div>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">مالك العقار</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">الاسم</span>
-                    <span className="text-sm font-medium">{selectedProperty.owner?.name || '—'}</span>
-                  </div>
-                  {selectedProperty.owner?.phone && (
-                    <>
-                      <Separator />
-                      <div className="flex justify-between">
-                        <span className="text-sm text-muted-foreground">هاتف المالك</span>
-                        <span className="text-sm">{selectedProperty.owner.phone}</span>
-                      </div>
-                    </>
-                  )}
-                  {selectedProperty.description && (
-                    <>
-                      <Separator />
-                      <div className="pt-2">
-                        <Label className="text-muted-foreground">الوصف</Label>
-                        <p className="text-sm text-muted-foreground whitespace-pre-wrap mt-1">
-                          {selectedProperty.description}
-                        </p>
-                      </div>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
             </div>
-
-            {/* Map View */}
-            {selectedProperty.latitude && selectedProperty.longitude && (
-              <MapView
-                latitude={selectedProperty.latitude}
-                longitude={selectedProperty.longitude}
-                address={selectedProperty.address}
-              />
-            )}
-
-            {/* Documents List */}
-            {selectedProperty.documents && selectedProperty.documents.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    <FileText className="size-5" />
-                    الوثائق ({selectedProperty.documents.length})
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    {selectedProperty.documents.map((doc) => (
-                      <div
-                        key={doc.id}
-                        className="flex items-center gap-3 rounded-lg border p-3"
-                      >
-                        <div className="flex size-9 items-center justify-center rounded-md bg-muted shrink-0">
-                          <FileText className="size-4 text-muted-foreground" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{doc.fileName}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {doc.fileType}
-                            {doc.fileSize ? ` — ${(doc.fileSize / 1024).toFixed(1)} KB` : ''}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Status Change Actions */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">تغيير الحالة</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap gap-2">
-                  {(Object.entries(STATUS_LABELS) as [ItemStatus, string][]).map(([key, label]) => (
-                    <Button
-                      key={key}
-                      variant={selectedProperty.status === key ? 'default' : 'outline'}
-                      size="sm"
-                      disabled={selectedProperty.status === key}
-                      onClick={() => handleStatusChange(selectedProperty, key)}
-                    >
-                      {label}
-                    </Button>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Documents Section */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="size-5" />
-                  وثائق العقار
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <DocumentManager entityType="property" entityId={selectedProperty.id} />
-              </CardContent>
-            </Card>
           </motion.div>
         )}
       </AnimatePresence>

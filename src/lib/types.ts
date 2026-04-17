@@ -52,10 +52,13 @@ export interface Owner {
   cars?: Car[];
 }
 
+export type PropertyOwnershipType = 'TABU' | 'CONTRACT';
+
 export interface Property {
   id: string;
   title: string;
   propertyType: PropertyType;
+  ownershipType?: PropertyOwnershipType;
   address: string;
   city: string;
   latitude?: number;
@@ -93,6 +96,7 @@ export interface Car {
   status: ItemStatus;
   ownerId: string;
   owner?: Owner;
+  ownershipType?: PropertyOwnershipType;
   createdAt: string;
   updatedAt: string;
   contracts?: RentalContract[];

@@ -1,10 +1,15 @@
 import type {
   PropertyType, ItemStatus, FuelType, TransmissionType,
   ContractType, ContractStatus, PaymentStatus, TransactionType,
-  BackupFrequency, DocumentEntityType
+  BackupFrequency, DocumentEntityType, PropertyOwnershipType
 } from './types';
 
 // Arabic Labels
+export const PROPERTY_OWNERSHIP_TYPE_LABELS: Record<PropertyOwnershipType, string> = {
+  TABU: 'طابو',
+  CONTRACT: 'عقد ملكية',
+};
+
 export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
   apartment: 'شقة',
   house: 'منزل',

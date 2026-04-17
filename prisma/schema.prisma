@@ -7,150 +7,139 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// المالك - Owner
 model Owner {
-  id          String   @id @default(cuid())
-  name        String
-  phone       String
-  phone2      String?
-  email       String?
-  address     String?
-  idNumber    String?
-  notes       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  properties  Property[]
-  cars        Car[]
-  contracts   RentalContract[]
-  documents   Document[]
+  id         String           @id @default(cuid())
+  name       String
+  phone      String
+  phone2     String?
+  email      String?
+  address    String?
+  idNumber   String?
+  notes      String?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  cars       Car[]
+  documents  Document[]
+  properties Property[]
+  contracts  RentalContract[]
 }
 
-// العقار - Property
 model Property {
-  id            String   @id @default(cuid())
-  title         String
-  propertyType  String
-  address       String
-  city          String   @default("")
-  latitude      Float?
-  longitude     Float?
-  area          Float?
-  rooms         Int?
-  bathrooms     Int?
-  floor         Int?
-  description   String?
-  price         Float
-  currency      String   @default("SYP")
-  status        String   @default("available_for_rent")
-  ownerId       String
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  owner         Owner    @relation(fields: [ownerId], references: [id])
-  contracts     RentalContract[]
-  documents     Document[]
-  media         Media[]
+  id           String           @id @default(cuid())
+  title        String
+  propertyType String
+  address      String
+  city         String           @default("")
+  latitude     Float?
+  longitude    Float?
+  area         Float?
+  rooms        Int?
+  bathrooms    Int?
+  floor        Int?
+  description  String?
+  price        Float
+  currency     String           @default("SYP")
+  status       String           @default("available_for_rent")
+  ownershipType PropertyOwnershipType? @map("ownership_type")
+  ownerId      String
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  documents    Document[]
+  media        Media[]
+  owner        Owner            @relation(fields: [ownerId], references: [id])
+  contracts    RentalContract[]
 }
 
-// السيارة - Car
 model Car {
-  id            String   @id @default(cuid())
-  title         String
-  make          String
-  model         String
-  year          Int?
-  color         String?
-  mileage       Int?
-  fuelType      String?
-  transmission  String?
-  description   String?
-  price         Float
-  currency      String   @default("SYP")
-  status        String   @default("available_for_rent")
-  ownerId       String
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  owner         Owner    @relation(fields: [ownerId], references: [id])
-  contracts     RentalContract[]
-  documents     Document[]
-  media         Media[]
+  id           String           @id @default(cuid())
+  title        String
+  make         String
+  model        String
+  year         Int?
+  color        String?
+  mileage      Int?
+  fuelType     String?
+  transmission String?
+  description  String?
+  price        Float
+  currency     String           @default("SYP")
+  status       String           @default("available_for_rent")
+  ownershipType PropertyOwnershipType? @map("ownership_type")
+  ownerId      String
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  owner        Owner            @relation(fields: [ownerId], references: [id])
+  documents    Document[]
+  media        Media[]
+  contracts    RentalContract[]
 }
 
-// العميل - Customer
 model Customer {
-  id          String   @id @default(cuid())
-  name        String
-  phone       String
-  phone2      String?
-  email       String?
-  address     String?
-  idNumber    String?
-  notes       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  contracts   RentalContract[]
+  id        String           @id @default(cuid())
+  name      String
+  phone     String
+  phone2    String?
+  email     String?
+  address   String?
+  idNumber  String?
+  notes     String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  contracts RentalContract[]
 }
 
-// العقد - Contract (rent, sell, buy)
 model RentalContract {
-  id                    String   @id @default(cuid())
-  contractNumber        String   @unique
-  contractType          String
-  propertyId            String?
-  carId                 String?
-  customerId            String
-  ownerId               String
-  brokerId              String?
-  agentId               String?
-  contractDate          DateTime?
-  startDate             DateTime?
-  endDate               DateTime?
-  monthlyAmount         Float?
-  currency              String   @default("SYP")
-  depositAmount         Float    @default(0)
-  depositCurrency       String   @default("SYP")
-  totalPrice            Float?
-  totalPriceCurrency    String   @default("SYP")
-  commissionRate        Float?
-  commissionAmount      Float?
-  commissionCurrency    String   @default("SYP")
-  agentCommissionRate   Float?
-  agentCommissionAmount Float?
-  agentCommissionCurrency String @default("SYP")
-  notes                 String?
-  status                String   @default("active")
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
-
-  property        Property?  @relation(fields: [propertyId], references: [id])
-  car             Car?       @relation(fields: [carId], references: [id])
-  customer        Customer   @relation(fields: [customerId], references: [id])
-  owner           Owner      @relation(fields: [ownerId], references: [id])
-  broker          Broker?    @relation(fields: [brokerId], references: [id])
-  agent           Agent?     @relation(fields: [agentId], references: [id])
-  payments        Payment[]
+  id                      String    @id @default(cuid())
+  contractNumber          String    @unique
+  contractType            String
+  propertyId              String?
+  carId                   String?
+  customerId              String
+  ownerId                 String
+  brokerId                String?
+  agentId                 String?
+  contractDate            DateTime?
+  startDate               DateTime?
+  endDate                 DateTime?
+  monthlyAmount           Float?
+  currency                String    @default("SYP")
+  depositAmount           Float     @default(0)
+  depositCurrency         String    @default("SYP")
+  totalPrice              Float?
+  totalPriceCurrency      String    @default("SYP")
+  commissionRate          Float?
+  commissionAmount        Float?
+  commissionCurrency      String    @default("SYP")
+  agentCommissionRate     Float?
+  agentCommissionAmount   Float?
+  agentCommissionCurrency String    @default("SYP")
+  notes                   String?
+  status                  String    @default("active")
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+  payments                Payment[]
+  agent                   Agent?    @relation(fields: [agentId], references: [id])
+  broker                  Broker?   @relation(fields: [brokerId], references: [id])
+  owner                   Owner     @relation(fields: [ownerId], references: [id])
+  customer                Customer  @relation(fields: [customerId], references: [id])
+  car                     Car?      @relation(fields: [carId], references: [id])
+  property                Property? @relation(fields: [propertyId], references: [id])
 }
 
-// الدفعة - Payment
 model Payment {
-  id          String    @id @default(cuid())
-  contractId  String
-  amount      Float
-  currency    String    @default("SYP")
-  dueDate     DateTime
-  paidDate    DateTime?
-  status      String    @default("pending")
-  notes       String?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-
-  contract    RentalContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  id         String         @id @default(cuid())
+  contractId String
+  amount     Float
+  currency   String         @default("SYP")
+  dueDate    DateTime
+  paidDate   DateTime?
+  status     String         @default("pending")
+  notes      String?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  contract   RentalContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
 }
 
-// الحركة المالية - Transaction (Accounting)
 model Transaction {
   id          String   @id @default(cuid())
   type        String
@@ -164,126 +153,119 @@ model Transaction {
   updatedAt   DateTime @updatedAt
 }
 
-// الوثيقة - Document (polymorphic via separate nullable FK columns)
 model Document {
-  id          String   @id @default(cuid())
-  entityType  String   // owner, property, car, customer, contract
-  entityId    String   // Generic ID for querying without joins
-  fileName    String
-  filePath    String
-  fileType    String
-  fileSize    Int?
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-
-  ownerId     String?
-  owner       Owner?   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  propertyId  String?
-  property    Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  carId       String?
-  car         Car?      @relation(fields: [carId], references: [id], onDelete: Cascade)
+  id         String    @id @default(cuid())
+  entityType String
+  entityId   String
+  fileName   String
+  filePath   String
+  fileType   String
+  fileSize   Int?
+  sortOrder  Int       @default(0)
+  createdAt  DateTime  @default(now())
+  ownerId    String?
+  propertyId String?
+  carId      String?
+  car        Car?      @relation(fields: [carId], references: [id], onDelete: Cascade)
+  property   Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  owner      Owner?    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 }
 
-// الوسائط - Media (polymorphic via separate nullable FK columns)
 model Media {
-  id          String   @id @default(cuid())
-  entityType  String   // property, car
-  entityId    String   // Generic ID for querying without joins
-  fileName    String
-  filePath    String
-  fileType    String   // image, video
-  fileSize    Int?
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-
-  propertyId  String?
-  property    Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  carId       String?
-  car         Car?      @relation(fields: [carId], references: [id], onDelete: Cascade)
+  id         String    @id @default(cuid())
+  entityType String
+  entityId   String
+  fileName   String
+  filePath   String
+  fileType   String
+  fileSize   Int?
+  sortOrder  Int       @default(0)
+  createdAt  DateTime  @default(now())
+  propertyId String?
+  carId      String?
+  car        Car?      @relation(fields: [carId], references: [id], onDelete: Cascade)
+  property   Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
 }
 
-// المندوب - Agent (in-house representative)
 model Agent {
-  id                       String   @id @default(cuid())
-  name                     String
-  phone                    String
-  phone2                   String?
-  email                    String?
-  address                  String?
-  idNumber                 String?
-  notes                    String?
-  defaultCommissionRate    Float    @default(2.5)
-  defaultCommissionAmount  Float?
-  defaultCommissionCurrency String  @default("SYP")
-  status                   String   @default("active")
-  createdAt                DateTime @default(now())
-  updatedAt                DateTime  @updatedAt
-
-  contracts                RentalContract[]
+  id                        String           @id @default(cuid())
+  name                      String
+  phone                     String
+  phone2                    String?
+  email                     String?
+  address                   String?
+  idNumber                  String?
+  notes                     String?
+  defaultCommissionRate     Float            @default(2.5)
+  defaultCommissionAmount   Float?
+  defaultCommissionCurrency String           @default("SYP")
+  status                    String           @default("active")
+  createdAt                 DateTime         @default(now())
+  updatedAt                 DateTime         @updatedAt
+  contracts                 RentalContract[]
 }
 
-// النسخ الاحتياطي - Backup Schedule
 model BackupSchedule {
-  id          String   @id @default(cuid())
-  name        String
-  frequency   String
-  time        String
-  enabled     Boolean  @default(true)
-  lastRun     DateTime?
-  nextRun     DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String    @id @default(cuid())
+  name      String
+  frequency String
+  time      String
+  enabled   Boolean   @default(true)
+  lastRun   DateTime?
+  nextRun   DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 }
 
-// الوسيط - Broker
 model Broker {
-  id                     String   @id @default(cuid())
-  name                   String
-  phone                  String
-  phone2                 String?
-  email                  String?
-  address                String?
-  idNumber               String?
-  notes                  String?
-  defaultCommissionRate  Float    @default(2.5)
-  status                 String   @default("active")
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
-
-  commissions            Commission[]
-  contracts              RentalContract[]
+  id                    String           @id @default(cuid())
+  name                  String
+  phone                 String
+  phone2                String?
+  email                 String?
+  address               String?
+  idNumber              String?
+  notes                 String?
+  defaultCommissionRate Float            @default(2.5)
+  status                String           @default("active")
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  commissions           Commission[]
+  contracts             RentalContract[]
 }
 
-// العمولة - Commission
 model Commission {
-  id               String    @id @default(cuid())
+  id               String   @id @default(cuid())
   brokerId         String
-  entityType       String    // property, car
+  entityType       String
   entityId         String
   customerId       String?
   ownerId          String?
-  processType      String    // sell, rent
+  processType      String
   totalAmount      Float
   commissionRate   Float
   commissionAmount Float
-  currency         String    @default("SYP")
-  status           String    @default("pending")
-  date             DateTime  @default(now())
+  currency         String   @default("SYP")
+  status           String   @default("pending")
+  date             DateTime @default(now())
   notes            String?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
-
-  broker           Broker    @relation(fields: [brokerId], references: [id], onDelete: Cascade)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  broker           Broker   @relation(fields: [brokerId], references: [id], onDelete: Cascade)
 }
 
-// الإعدادات - AppSettings (singleton)
 model AppSettings {
-  id                String   @id @default(cuid())
-  companyName       String   @default("مكتب عصام")
-  companyNameEn     String   @default("Essam Office")
-  subtitle          String   @default("للعقارات والسيارات")
-  logoPath          String   @default("/uploads/logo/company-logo.svg")
-  primaryColor      String   @default("emerald")  // tailwind color name
-  sidebarStyle      String   @default("dark")      // dark or light
-  updatedAt         DateTime @updatedAt
+  id            String   @id @default(cuid())
+  companyName   String   @default("مكتب عصام")
+  companyNameEn String   @default("Essam Office")
+  subtitle      String   @default("للعقارات والسيارات")
+  logoPath      String   @default("/uploads/logo/company-logo.svg")
+  primaryColor  String   @default("emerald")
+  sidebarStyle  String   @default("dark")
+  updatedAt     DateTime @updatedAt
+}
+
+enum PropertyOwnershipType {
+  TABU @map("طابو")
+  CONTRACT @map("عقد ملكية")
 }
